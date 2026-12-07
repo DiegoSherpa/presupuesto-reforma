@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Presupuesto reforma piso</title>
+<meta name="claude:search" content="Calculadora interactiva de un presupuesto de reforma de piso: suelo, baño, ducha, fontanería y electricidad. Se activan o quitan partidas, se elige entre suelo SPC o porcelánico y entre paneles o alicatado, y el total con IVA se recalcula al momento. Incluye lo que falta en el presupuesto y una lista de preguntas para el contratista.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: claro y práctico, como un albarán de obra bien hecho
+   IDEA: la hoja de presupuesto que se tacha y se suma a lápiz
+   PICTURE: el total grande con una barra de obra por bloques
+   COLOUR and TYPE: blanco yeso, grafito, naranja de obra; Archivo
+   LAYOUT: total arriba, elecciones, bloques de partidas, preguntas */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#141518);--card:light-dark(#fff,#1c1e22);--ink:light-dark(#1d1f22,#ecebe7);--mut:light-dark(#62656b,#a3a6ad);--line:light-dark(#e3e0d9,#2e3137);--acc:#e2600f;--top:light-dark(#22252a,#0d0e10);--warn:light-dark(#fff3e6,#2b2016);--miss:light-dark(#fdeceb,#2a1a1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:70px}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.05;margin:0 0 6px;text-wrap:balance;font-weight:800}
+h2{font-size:22px;margin:0;line-height:1.2}
+.top{background:var(--top);color:#f4f2ee}
+.top p{margin:0;color:#c6c3bc;max-width:60ch}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:26px 0 16px}
+.tot div{border-left:3px solid #4a4e55;padding-left:12px}
+.tot b{display:block;font-size:clamp(24px,3.4vw,34px);line-height:1.1;white-space:nowrap}
+.tot .big{border-color:var(--acc)}.tot .big b{font-size:clamp(34px,6vw,56px);color:#fff}
+.tot span{font-size:13px;color:#b6b3ac}
+.bar{display:flex;height:22px;border-radius:4px;overflow:hidden;background:#33363c}
+.bar i{display:block;height:100%;transition:width .35s}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:#d4d1ca}
+.leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.opt h3{margin:0 0 4px;font-size:17px}.opt p{margin:0 0 12px;font-size:14px;color:var(--mut)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button,.btn{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:8px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.blk{margin-top:28px}
+.bh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:3px solid var(--c);padding-bottom:6px;flex-wrap:wrap}
+.bh b{white-space:nowrap;font-size:20px}
+.bh small{display:block;color:var(--mut);font-size:14px;font-weight:400}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
+.row.off .tt,.row.off .amt{opacity:.5}
+.row.na{opacity:.4}
+.row.miss{background:var(--miss);padding-inline:10px;border-radius:8px;border:0;margin-top:8px}
+input[type=checkbox]{width:24px;height:24px;margin:2px 10px;accent-color:var(--acc);cursor:pointer}
+.tt b{font-weight:600}
+.tt .n{font-size:14px;color:var(--mut);margin-top:2px}
+.tt .o{font-size:13px;color:var(--mut);font-style:italic;margin-top:4px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:20px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+.t-x{background:light-dark(#ece9e2,#2c2f34);color:var(--mut)}
+.t-c{background:var(--warn);color:var(--acc)}
+.t-m{background:#c0392b;color:#fff}
+.t-w{background:var(--warn);color:light-dark(#9a4a08,#f0a060)}
+.amt{text-align:right;white-space:nowrap}
+.amt b{display:block;font-size:17px}
+.amt label{font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center;justify-content:flex-end;margin-top:4px}
+.amt input{font:inherit;font-size:16px;width:86px;min-height:40px;padding:4px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);text-align:right}
+.qs{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-top:14px}
+.qs ol{margin:10px 0 0;padding-left:22px}.qs li{margin-bottom:8px}
+.note{font-size:14px;color:var(--mut)}
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--top);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px max(5vw,16px);font-size:15px;z-index:5;flex-wrap:wrap}
+.foot b{font-size:20px;white-space:nowrap}
+.foot .btn{color:#fff;border-color:#555;min-height:40px;padding:6px 12px}
+@media(max-width:600px){.row{grid-template-columns:40px minmax(0,1fr)}.amt{grid-column:2;text-align:left}.amt label{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>Presupuesto de la reforma: tú decides qué entra</h1>
+<p>Presupuesto nº 275-26 traducido a trabajos que se entienden. Marca o quita partidas, elige opción de suelo y de baño, y mete los precios que faltan cuando te los den.</p>
+<div class="tot">
+ <div class="big"><span>Total con IVA</span><b id="tTot">0 €</b></div>
+ <div><span>Base sin IVA</span><b id="tBase">0 €</b></div>
+ <div><span id="tIvaL">IVA</span><b id="tIva">0 €</b></div>
+ <div><span>Precios pendientes</span><b id="tPend">0</b></div>
+</div>
+<div class="bar" id="bar"></div>
+<div class="leg" id="leg"></div>
+</div></header>
+
+<section class="band"><div class="wrap">
+<div class="opts">
+ <div class="opt"><h3>Suelo de todo el piso</h3><p>SPC de clic va encima del gres (sube el suelo). Porcelánico obliga a picar el gres.</p>
+  <div class="seg" data-k="floor"><button data-v="spc">SPC de clic</button><button data-v="por">Porcelánico</button></div></div>
+ <div class="opt"><h3>Paredes del baño</h3><p>Paneles tipo SPC/PVC encima del azulejo, o picarlo todo y alicatar con porcelánico.</p>
+  <div class="seg" data-k="bath"><button data-v="pan">Paneles encima</button><button data-v="pic">Picar y alicatar</button></div></div>
+ <div class="opt"><h3>IVA: 10 %</h3><p>Reforma de vivienda habitual de particular, con más de 2 años y con el material puesto por ti: le toca el IVA reducido del 10 %. Si te factura al 21 %, está mal.</p></div>
+</div>
+<div id="blocks"></div>
+
+<div class="blk"><div class="bh" style="--c:var(--acc)"><h2>Preguntas para el contratista<small>Se generan solas con lo que está «a consultar» y lo que falta en el presupuesto, según tus opciones.</small></h2>
+<button class="btn" id="copy">Copiar preguntas</button></div>
+<div class="qs"><ol id="qs"></ol><p class="note" id="cmsg"></p></div></div>
+
+<p class="note" style="margin-top:28px">Pintura no incluida en el presupuesto. Pide 10 % de señal para reservar fecha. Lo que marques se guarda en este navegador.</p>
+<p class="note"><button class="btn" id="reset">Volver a los valores iniciales</button></p>
+</div></section>
+
+<div class="foot"><span>Total con IVA <b id="fTot">0 €</b></span><span id="fPend"></span></div>
+
+<script>
+{
+const B=[
+ {id:'suelo',n:'Suelo',c:'#e2600f',d:'Quitar la tarima, nivelar y poner suelo nuevo en todo el piso'},
+ {id:'ducha',n:'Ducha y sanitarios',c:'#3f8fbf',d:'Plato de 1,20 a 0,85 m, escalón, mampara, WC nuevo'},
+ {id:'bano',n:'Paredes del baño',c:'#1d6b66',d:'Revestimiento de paredes (y suelo) del baño'},
+ {id:'fonta',n:'Fontanería',c:'#2a4d8f',d:'Grifo higiénico, lavadora, desagües al bajante del WC'},
+ {id:'elec',n:'Electricidad',c:'#c9a227',d:'Enchufes para lavadora y segundo aparato'},
+ {id:'puertas',n:'Puertas interiores nuevas',c:'#8a6d3b',d:'No lo has pedido: viene como extra en el presupuesto'},
+ {id:'otros',n:'Otros extras del presupuesto',c:'#8b8f96',d:'Cosas que añade y no has pedido'}
+];
+/* p:null = «consultar»; u:'u' unidades, 'm' metros; w: opción en la que aplica; x: no lo pediste; m: falta en el presupuesto */
+const I=[
+ {id:'s1',b:'suelo',t:'Quitar rodapiés viejos y alisar el suelo',n:'Arrancar el rodapié actual y rellenar/lijar desniveles antes del suelo nuevo.',o:'Quitar rodapiés y alisar imperfecciones',p:120},
+ {id:'s2',b:'suelo',t:'Quitar el «pergo» de los 2 dormitorios y nivelar',n:'Retira la tarima flotante y echa autonivelante para dejarlo plano.',o:'Retirar suelo de tarima de dormitorios y aplicar autonivelante',p:700},
+ {id:'s7',b:'suelo',w:'por',t:'Picar el gres del resto del piso y llevar escombros',n:'Solo con porcelánico. Incluye tirar la tarima de los dormitorios.',o:'Picado y transporte de escombros de suelo de vivienda tarimas incluidas',p:350},
+ {id:'s3',b:'suelo',t:'Poner el suelo nuevo en todo el piso (material tuyo)',n:'Mismo precio sea SPC o porcelánico. Cemento cola y lechada incluidos.',o:'Solado de vivienda en porcelánico o SPC suministrado por propiedad',p:1950},
+ {id:'s4',b:'suelo',t:'Colocar rodapié nuevo (material tuyo)',n:'38 m medidos (salón y entrada 13,22 · pasillo 3,76 · dormitorio 1 11,52 · dormitorio 2 9,69). La mano de obra se cobra por metro colocado; los 42 m con un 10 % de desperdicio son para comprar el material.',o:'Colocación de rodapiés … 15 €/m lineal',p:15,u:'m',q:38},
+ {id:'s5',b:'suelo',w:'spc',t:'Desmontar y recolocar la puerta blindada',n:'Solo con SPC: el suelo sube y la puerta rozaría más.',o:'Si se coloca suelo SPC hay que retirar puerta y volver a instalarla',p:350},
+ {id:'s6',b:'suelo',w:'spc',t:'Recortar el zócalo de granito de los muebles de cocina',n:'Solo con SPC: para que el suelo entre por debajo.',o:'Cortar los rodapiés de los muebles de la cocina de granito',p:120},
+ {id:'s8',b:'suelo',t:'Desmontar puertas de paso y volver a colocarlas',n:'Para recortarlas si rozan con el suelo nuevo. Pon cuántas puertas.',o:'Retirada de puerta de paso existentes y para colocar de nuevo',p:95,u:'u',q:0,off:1},
+ {id:'m1',b:'suelo',m:1,w:'spc',t:'¿Quién se lleva la tarima de los dormitorios?',n:'Con SPC no se pica el gres, pero la retirada de escombros de la tarima solo aparece dentro de la partida de picado (porcelánico).'},
+ {id:'m2',b:'suelo',m:1,w:'por',t:'Nivelar el resto del piso tras picar el gres',n:'El autonivelante solo cubre los dormitorios. Al picar el gres el suelo queda irregular: pregunta si el solado lo incluye.'},
+
+ {id:'d1',b:'ducha',t:'Quitar la mampara actual',o:'Retirada de mampara',p:25},
+ {id:'d3',b:'ducha',t:'Quitar el plato de 1,20 y poner uno más pequeño de resina',n:'Aclara si el plato de 85 lo pone él o tú, y si incluye el desagüe nuevo.',o:'Retirada de plato de ducha e instalación de uno nuevo más pequeño en resina',p:460},
+ {id:'m3',b:'ducha',m:1,t:'Escalón de 10 cm para el plato',n:'No aparece. Hace falta obra (ladrillo/mortero) y forrarlo.'},
+ {id:'m4',b:'ducha',m:1,t:'Impermeabilizar la zona de la ducha',n:'Al mover el plato, conviene tela o lámina impermeable debajo y en el arranque de paredes.'},
+ {id:'m5',b:'ducha',m:1,t:'Rematar el hueco que queda (35 cm) para la lavadora',n:'Suelo y paredes del hueco que deja el plato viejo: ¿lo cubre el alicatado/solado?'},
+ {id:'d2',b:'ducha',t:'Montar la mampara nueva (tuya)',o:'Instalación de nueva mampara de ducha suministrada por propiedad',p:155},
+ {id:'d4',b:'ducha',t:'Desmontar sanitarios viejos',n:'WC y bidé = 2. Pon más si quitas lavabo.',o:'Desmontar sanitarios',p:25,u:'u',q:2},
+ {id:'d5',b:'ducha',t:'Montar el WC nuevo (tuyo)',o:'Montaje de nuevos sanitarios',p:null},
+
+ {id:'b2',b:'bano',w:'pic',t:'Picar azulejos y suelo del baño y llevar escombros',o:'Picado y transporte de escombros de azulejos y suelo de baño',p:320},
+ {id:'b1',b:'bano',t:'Revestir las paredes del baño (material tuyo)',n:'Cobra lo mismo por paneles que por porcelánico. Los paneles se ponen más rápido: negocia este precio si eliges paneles.',o:'Alicatado de baño con azulejo porcelánico o material pvc suministrado por propiedad',p:1350},
+ {id:'m6',b:'bano',m:1,w:'pan',t:'Suelo del baño con la opción de paneles',n:'Si no se pica, ¿el suelo del baño entra en el «solado de vivienda» con SPC encima? Que lo diga.'},
+ {id:'b3',b:'bano',t:'Desmontar y volver a montar la ventana del baño',n:'Necesario para rematar bien el revestimiento alrededor.',o:'Desmontar y montar de nuevo ventana de pvc de baño',p:null},
+
+ {id:'f1',b:'fonta',t:'Rozas para tuberías y taparlas',n:'Tú las quieres por el suelo. Que lo ponga por escrito.',o:'Regolas necesarias para nueva instalación de fontanería',p:125},
+ {id:'f2',b:'fonta',t:'Anular el bidé y llevar agua fría y caliente al grifo higiénico junto al WC',o:'Modificación de instalación de agua … anulando bide … grifo higiénico',p:null},
+ {id:'m7',b:'fonta',m:1,t:'Toma de agua y desagüe para la lavadora',n:'No aparece en el presupuesto.'},
+ {id:'m8',b:'fonta',m:1,t:'Llevar los desagües de lavadora y lavabo al bajante del WC',n:'No aparece. Es la parte clave de tu plan de fontanería.'},
+
+ {id:'e1',b:'elec',t:'Línea nueva desde el cuadro con protecciones',n:'Dice «lavadora/secadora»: tú necesitas 2 enchufes (lavadora + segundo aparato).',o:'Nuevo punto eléctrico en baño para lavadora/sec…',p:null},
+ {id:'e2',b:'elec',t:'Roza y caja para los enchufes nuevos',o:'Regola necesaria para puntos eléctricos nuevos en baño',p:60},
+ {id:'m9',b:'elec',m:1,t:'Segundo enchufe y distancia a la ducha',n:'Al estar junto al plato, los enchufes tienen que quedar fuera de la zona de salpicaduras que marca el reglamento. Que lo confirme el electricista.'},
+
+ {id:'p1',b:'puertas',x:1,t:'Puertas interiores nuevas lacadas en blanco',o:'Suministro y colocación de nuevas puertas de interior … 380 €/unidad',p:380,u:'u',q:0,off:1},
+ {id:'p5',b:'puertas',x:1,t:'Desmontar puertas viejas y llevarlas al punto limpio',o:'Desmontar puertas actuales solo para llevar a punto limpio',p:20,u:'u',q:0,off:1},
+ {id:'p2',b:'puertas',x:1,t:'Suplemento de marco de 14 cm',o:'Suplemento de galce de 14cm',p:60,off:1},
+ {id:'p3',b:'puertas',x:1,t:'Pestillo (condena) en puerta',o:'Condena puerta',p:21,off:1},
+ {id:'p4',b:'puertas',x:1,t:'Decoración de 4 líneas en puerta',o:'Decoración pico gorrión (4 líneas horizontales)',p:30,off:1},
+ {id:'o1',b:'otros',x:1,t:'Tapajuntas de PVC bajo el ventanal del salón',o:'Nuevo tapajuntas pvc inferior ventanal salón',p:null,off:1}
+];
+const KEY='reforma-presu-v1';
+const def=()=>({floor:'spc',bath:'pan',iva:'10',it:{}});
+let S=def();
+try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.it)S=Object.assign(def(),r)}catch(e){}
+S.iva='10';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const st=x=>{if(!S.it[x.id])S.it[x.id]={on:!x.off,q:x.q??1,p:''};return S.it[x.id]};
+const fmt=n=>n.toLocaleString('es-ES',{maximumFractionDigits:0})+' €';
+const applies=x=>!x.w||x.w===S.floor||x.w===S.bath;
+const price=x=>{const s=st(x);if(x.p!=null)return x.p;const v=parseFloat(String(s.p).replace(',','.'));return isNaN(v)?null:v};
+const line=x=>{const s=st(x);if(!applies(x)||!s.on)return 0;const p=price(x);if(p==null)return 0;return x.u?p*(+s.q||0):p};
+const pending=x=>{const s=st(x);return applies(x)&&s.on&&(price(x)==null||(x.u&&!(+s.q)))};
+
+function row(x){
+ const s=st(x),a=applies(x),p=price(x);
+ const tags=(x.m?'<span class="tag t-m">Falta en el presupuesto</span>':'')+(x.x?'<span class="tag t-x">No lo pediste</span>':'')+(x.p===null&&!x.m?'<span class="tag t-c">A consultar</span>':'')+(!a?'<span class="tag t-x">No aplica con tu opción</span>':'');
+ let amt;
+ if(x.u){amt=`<b>${fmt(line(x))}</b><label>${x.u==='m'?'metros':'unidades'} <input type="number" min="0" step="1" inputmode="numeric" data-q="${x.id}" value="${s.q}" ${a?'':'disabled'}></label><label>${fmt(x.p)}/${x.u==='m'?'m':'ud'}</label>`}
+ else if(x.p!=null){amt=`<b>${fmt(x.p)}</b>`}
+ else{amt=`<b>${p==null?'—':fmt(p)}</b><label>precio <input type="text" inputmode="decimal" placeholder="€" data-p="${x.id}" value="${s.p}" ${a?'':'disabled'}></label>`}
+ return `<div class="row${x.m?' miss':''}${s.on?'':' off'}${a?'':' na'}"><input type="checkbox" aria-label="Incluir ${x.t}" data-c="${x.id}" ${s.on?'checked':''} ${a?'':'disabled'}>
+ <div class="tt"><b>${x.t}</b>${tags}${x.n?`<div class="n">${x.n}</div>`:''}${x.o?`<div class="o">En el PDF: «${x.o}»</div>`:''}</div>
+ <div class="amt">${amt}</div></div>`}
+
+function render(){
+ document.getElementById('blocks').innerHTML=B.map(b=>{const its=I.filter(x=>x.b===b.id);const sub=its.reduce((a,x)=>a+line(x),0);
+  return `<div class="blk"><div class="bh" style="--c:${b.c}"><h2>${b.n}<small>${b.d}</small></h2><b>${fmt(sub)}</b></div>${its.map(row).join('')}</div>`}).join('');
+ sums()}
+function sums(){
+ const base=I.reduce((a,x)=>a+line(x),0),iva=base*(+S.iva)/100,np=I.filter(pending).length;
+ tBase.textContent=fmt(base);tIva.textContent=fmt(iva);tIvaL.textContent='IVA '+S.iva+' %';tTot.textContent=fmt(base+iva);fTot.textContent=fmt(base+iva);
+ tPend.textContent=np;fPend.textContent=np?np+' sin precio':'';
+ bar.innerHTML=B.map(b=>{const v=I.filter(x=>x.b===b.id).reduce((a,x)=>a+line(x),0);return `<i style="width:${base?v/base*100:0}%;background:${b.c}" title="${b.n}"></i>`}).join('');
+ leg.innerHTML=B.map(b=>{const v=I.filter(x=>x.b===b.id).reduce((a,x)=>a+line(x),0);return v?`<span style="--c:${b.c}">${b.n} ${fmt(v)}</span>`:''}).join('');
+ document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(t=>t.setAttribute('aria-pressed',S[g.dataset.k]===t.dataset.v)));
+ const q=I.filter(x=>applies(x)&&st(x).on&&(x.m||x.p===null)).map(x=>x.m?`${x.t}: no aparece en el presupuesto. ¿Lo incluyes y por cuánto?`:`${x.t}: ¿qué precio tiene?`);
+ q.push('Factura con IVA del 10 % (reforma de vivienda con material de la propiedad).','¿Incluye retirada de escombros del baño (plato, mampara, sanitarios) y limpieza final?','¿Plazo de la obra y garantía por escrito?');
+ if(S.floor==='spc')q.push('Con SPC: ¿hay que nivelar las juntas del gres antes de colocarlo?');
+ qs.innerHTML=q.map(t=>`<li>${t}</li>`).join('');save()}
+
+document.addEventListener('click',e=>{const t=e.target.closest('.seg button');if(t){S[t.parentNode.dataset.k]=t.dataset.v;render()}});
+document.addEventListener('change',e=>{const d=e.target.dataset;if(d.c){st(I.find(x=>x.id===d.c)).on=e.target.checked;render()}});
+document.addEventListener('input',e=>{const d=e.target.dataset;
+ if(d.q){st(I.find(x=>x.id===d.q)).q=e.target.value;const r=e.target.closest('.row');r.querySelector('.amt b').textContent=fmt(line(I.find(x=>x.id===d.q)));sums();subs()}
+ if(d.p){st(I.find(x=>x.id===d.p)).p=e.target.value;const x=I.find(y=>y.id===d.p),p=price(x);e.target.closest('.row').querySelector('.amt b').textContent=p==null?'—':fmt(p);sums();subs()}});
+function subs(){document.querySelectorAll('.blk .bh b').forEach((el,i)=>{const b=B[i];if(b)el.textContent=fmt(I.filter(x=>x.b===b.id).reduce((a,x)=>a+line(x),0))})}
+document.getElementById('copy').addEventListener('click',async()=>{const t=[...qs.children].map((l,i)=>(i+1)+'. '+l.textContent).join('\n');
+ try{await navigator.clipboard.writeText(t);cmsg.textContent='Preguntas copiadas.'}catch(e){cmsg.textContent='No se pudo copiar: selecciona la lista y cópiala a mano.'}});
+document.getElementById('reset').addEventListener('click',()=>{S=def();render()});
+render();
+}
+</script>
+</body>
+</html>
