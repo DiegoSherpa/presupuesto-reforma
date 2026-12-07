@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Presupuesto reforma piso</title>
-<meta name="claude:search" content="Calculadora interactiva de un presupuesto de reforma de piso: suelo, baño, ducha, fontanería y electricidad. Se activan o quitan partidas, se elige entre suelo SPC o porcelánico y entre paneles o alicatado, y el total con IVA se recalcula al momento. Incluye lo que falta en el presupuesto y una lista de preguntas para el contratista.">
+<meta name="claude:search" content="Calculadora interactiva de un presupuesto de reforma de piso: suelo, baño, ducha, fontanería y electricidad. Se activan o quitan partidas, se elige entre suelo SPC o porcelánico y entre paneles o alicatado, y el total con IVA se recalcula al momento. Las partidas sin precio se completan y se comparten.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -12,7 +12,7 @@
    IDEA: la hoja de presupuesto que se tacha y se suma a lápiz
    PICTURE: el total grande con una barra de obra por bloques
    COLOUR and TYPE: blanco yeso, grafito, naranja de obra; Archivo
-   LAYOUT: total arriba, elecciones, bloques de partidas, preguntas */
+   LAYOUT: total arriba, elecciones, bloques de partidas */
 :root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#141518);--card:light-dark(#fff,#1c1e22);--ink:light-dark(#1d1f22,#ecebe7);--mut:light-dark(#62656b,#a3a6ad);--line:light-dark(#e3e0d9,#2e3137);--acc:#e2600f;--top:light-dark(#22252a,#0d0e10);--warn:light-dark(#fff3e6,#2b2016);--miss:light-dark(#fdeceb,#2a1a1a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -56,27 +56,19 @@ input[type=checkbox]{width:24px;height:24px;margin:2px 10px;accent-color:var(--a
 .t-x{background:light-dark(#ece9e2,#2c2f34);color:var(--mut)}
 .t-c{background:var(--warn);color:var(--acc)}
 .t-m{background:#c0392b;color:#fff}
-.t-w{background:var(--warn);color:light-dark(#9a4a08,#f0a060)}
 .amt{text-align:right;white-space:nowrap}
 .amt b{display:block;font-size:17px}
 .amt label{white-space:nowrap;font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center;justify-content:flex-end;margin-top:4px}
 .amt input{font:inherit;font-size:16px;width:86px;min-height:40px;padding:4px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);text-align:right}
-.qs{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-top:14px}
-.qs ol{margin:10px 0 0;padding-left:22px}.qs li{margin-bottom:14px}.qs textarea{display:block;width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);resize:vertical}.qs textarea:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 .note{font-size:14px;color:var(--mut)}
-.qa{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:6px;align-items:start}
-.qa input{font:inherit;font-size:16px;width:110px;min-height:44px;padding:6px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);text-align:right}
-.qa .btn{grid-column:1/-1;justify-self:start}
-.ans{margin-top:6px;padding:8px 12px;border-left:3px solid #1d6b66;background:var(--bg);border-radius:4px}
-.ans small{display:block;color:var(--mut);font-size:13px}
-.ans.none{border-color:var(--line);color:var(--mut)}
-.who{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--mut);margin-bottom:12px}
+.who{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--mut)}
 .who input{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.shared{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:20px;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:10px}.shared .note{margin:0;flex:1 1 260px}
+.sh{grid-column:2/-1;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-top:6px}.sh input{font:inherit;font-size:16px;min-height:44px;padding:6px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}.sh .sp{width:100px;text-align:right}.shm{grid-column:2/-1;font-size:13px;color:var(--mut)}
 .ok{color:#1d8a4a;font-size:14px}.err{color:#c0392b;font-size:14px}
 .foot{position:fixed;left:0;right:0;bottom:0;background:var(--top);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px max(5vw,16px);font-size:15px;z-index:5;flex-wrap:wrap}
 .foot b{font-size:20px;white-space:nowrap}
-.foot .btn{color:#fff;border-color:#555;min-height:40px;padding:6px 12px}
-@media(max-width:600px){.row{grid-template-columns:40px minmax(0,1fr)}.amt{grid-column:2;text-align:left}.amt label{white-space:nowrap;justify-content:flex-start}}
+@media(max-width:600px){.row{grid-template-columns:40px minmax(0,1fr)}.amt{grid-column:2;text-align:left}.amt label{justify-content:flex-start}.sh{grid-template-columns:minmax(0,1fr) auto}.sh .btn{grid-column:1/-1;justify-self:start}}
 </style>
 </head>
 <body>
@@ -101,14 +93,10 @@ input[type=checkbox]{width:24px;height:24px;margin:2px 10px;accent-color:var(--a
   <div class="seg" data-k="bath"><button data-v="pan">Paneles encima</button><button data-v="pic">Picar y alicatar</button></div></div>
  <div class="opt"><h3>IVA: 10 %</h3><p>Reforma de vivienda habitual de particular, con más de 2 años y con el material puesto por ti: le toca el IVA reducido del 10 %. Si te factura al 21 %, está mal.</p></div>
 </div>
+<div class="shared"><p class="note" id="sync">Conectando…</p><label class="who" id="whoL" hidden>Tu nombre (sale junto a los precios que guardes) <input id="who" maxlength="60" autocomplete="name"></label><button class="btn" id="refresh">Actualizar</button></div>
 <div id="blocks"></div>
 
-<div class="blk"><div class="bh" style="--c:var(--acc)"><h2>Preguntas para el contratista<small id="qhelp">Las respuestas y precios se comparten: los ve todo el que abre este enlace.</small></h2>
-<div class="seg"><button class="btn" id="refresh">Actualizar</button><button class="btn" id="copy">Copiar preguntas y respuestas</button></div></div>
-<p class="note" id="sync">Conectando…</p>
-<div class="qs"><label class="who" id="whoL" hidden>Tu nombre (sale junto a lo que guardes) <input id="who" maxlength="60" autocomplete="name"></label><ol id="qs"></ol><p class="note" id="cmsg"></p></div></div>
-
-<p class="note" style="margin-top:28px">Pintura no incluida en el presupuesto. Pide 10 % de señal para reservar fecha. Las casillas y precios que cambies arriba solo se guardan en este navegador; las respuestas de abajo se guardan para todos.</p>
+<p class="note" style="margin-top:28px">Pintura no incluida en el presupuesto. Pide 10 % de señal para reservar fecha. Los precios de las partidas «a consultar» y «falta en el presupuesto» se comparten con todos. Las casillas y los demás precios que cambies solo se guardan en este navegador.</p>
 <p class="note"><button class="btn" id="reset">Volver a los valores iniciales</button></p>
 </div></section>
 
@@ -124,7 +112,7 @@ const B=[
  {id:'elec',n:'Electricidad',c:'#c9a227',d:'Enchufes para lavadora y segundo aparato'},
  {id:'puertas',n:'Puertas interiores nuevas',c:'#8a6d3b',d:'Os aconsejó cambiarlas aprovechando que hay que desmontarlas. Si las cambias, quita «Desmontar puertas de paso y volver a colocarlas» del bloque Suelo.'},
 ];
-/* p:null = «consultar»; u:'u' unidades, 'm' metros; w: opción en la que aplica; x: no lo pediste; m: falta en el presupuesto */
+/* p:null = «consultar»; u:'u' unidades, 'm' metros; w: opción en la que aplica; m: falta en el presupuesto */
 const I=[
  {id:'s1',b:'suelo',t:'Quitar rodapiés viejos y alisar el suelo',n:'Arrancar el rodapié actual y rellenar/lijar desniveles antes del suelo nuevo.',o:'Quitar rodapiés y alisar imperfecciones',p:120},
  {id:'s2',b:'suelo',t:'Quitar el «pergo» de los 2 dormitorios y nivelar',n:'Retira la tarima flotante y echa autonivelante para dejarlo plano.',o:'Retirar suelo de tarima de dormitorios y aplicar autonivelante',p:700},
@@ -135,12 +123,10 @@ const I=[
  {id:'s6',b:'suelo',w:'spc',t:'Recortar el zócalo de granito de los muebles de cocina',n:'Solo con SPC: para que el suelo entre por debajo.',o:'Cortar los rodapiés de los muebles de la cocina de granito',p:120},
  {id:'s8',b:'suelo',t:'Desmontar puertas de paso y volver a colocarlas',n:'Para recortarlas si rozan con el suelo nuevo. Pon cuántas puertas. No hace falta si las cambias por nuevas.',o:'Retirada de puerta de paso existentes y para colocar de nuevo',p:95,u:'u',q:0,off:1},
  {id:'o1',b:'suelo',t:'Cambiar el remate de PVC bajo el ventanal del salón',n:'El suelo nuevo llega hasta el ventanal: hay que quitar el remate de plástico actual y poner uno nuevo.',o:'Nuevo tapajuntas pvc inferior ventanal salón',p:null},
- {id:'m1',b:'suelo',m:1,w:'spc',t:'¿Quién se lleva la tarima de los dormitorios?',n:'Con SPC no se pica el gres, pero la retirada de escombros de la tarima solo aparece dentro de la partida de picado (porcelánico).'},
  {id:'m2',b:'suelo',m:1,w:'por',t:'Nivelar el resto del piso tras picar el gres',n:'El autonivelante solo cubre los dormitorios. Al picar el gres el suelo queda irregular: pregunta si el solado lo incluye.'},
 
  {id:'d1',b:'ducha',t:'Quitar la mampara actual',o:'Retirada de mampara',p:25},
- {id:'d3',b:'ducha',t:'Quitar el plato de 1,20 y poner uno más pequeño de resina',n:'Aclara si el plato de 85 lo pone él o tú, y si incluye el desagüe nuevo.',o:'Retirada de plato de ducha e instalación de uno nuevo más pequeño en resina',p:460},
- {id:'m3',b:'ducha',m:1,t:'Escalón de 10 cm para el plato',n:'No aparece. Hace falta obra (ladrillo/mortero) y forrarlo.'},
+ {id:'d3',b:'ducha',t:'Quitar el plato de 1,20 y poner uno más pequeño de resina',n:'Incluye montar el escalón de 10 cm y el desagüe nuevo. Aclara si el plato de 85 lo pone él o tú.',o:'Retirada de plato de ducha e instalación de uno nuevo más pequeño en resina',p:460},
  {id:'m4',b:'ducha',m:1,t:'Impermeabilizar la zona de la ducha',n:'Al mover el plato, conviene tela o lámina impermeable debajo y en el arranque de paredes.'},
  {id:'m5',b:'ducha',m:1,t:'Rematar el hueco que queda (35 cm) para la lavadora',n:'Suelo y paredes del hueco que deja el plato viejo: ¿lo cubre el alicatado/solado?'},
  {id:'d2',b:'ducha',t:'Montar la mampara nueva (tuya)',o:'Instalación de nueva mampara de ducha suministrada por propiedad',p:155},
@@ -169,61 +155,55 @@ const I=[
 ];
 const SB='https://kdvymltquispeocemvem.supabase.co',SK='sb_publishable_QWof14f3pB6xFJKR35TcJg_CMfn49oX';
 const EK=(location.hash.match(/^#editar-([A-Za-z0-9_-]+)$/)||[])[1]||'';
-let R={},online=false,justSaved='';
+let R={};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='reforma-presu-v1';
-const def=()=>({floor:'spc',bath:'pan',iva:'10',it:{},ans:{}});
+const def=()=>({floor:'spc',bath:'pan',iva:'10',it:{}});
 let S=def();
 try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.it)S=Object.assign(def(),r)}catch(e){}
-S.iva='10';if(!S.ans)S.ans={};
+S.iva='10';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const st=x=>{if(!S.it[x.id])S.it[x.id]={on:!x.off,q:x.q??1,p:''};return S.it[x.id]};
-const fmt=n=>n.toLocaleString('es-ES',{maximumFractionDigits:0})+' €';
+const fmt=n=>n.toLocaleString('es-ES',{maximumFractionDigits:0})+' €';
 const applies=x=>!x.w||x.w===S.floor||x.w===S.bath;
-const price=x=>{const s=st(x);const v=parseFloat(String(s.p).replace(',','.'));if(!isNaN(v))return v;const r=R[x.id];if(r&&r.precio!=null&&!x.u)return +r.precio;return x.p??null};
+const shared=x=>x.m||x.p===null;
+const price=x=>{if(shared(x)){const r=R[x.id];return r&&r.precio!=null?+r.precio:null}const s=st(x);const v=parseFloat(String(s.p).replace(',','.'));return isNaN(v)?x.p:v};
 const line=x=>{const s=st(x);if(!applies(x)||!s.on)return 0;const p=price(x);if(p==null)return 0;return x.u?p*(+s.q||0):p};
 const pending=x=>{const s=st(x);return applies(x)&&s.on&&(price(x)==null||(x.u&&!(+s.q)))};
 
 function row(x){
  const s=st(x),a=applies(x),p=price(x),pu=x.u==='m'?'€/m':x.u?'€/ud':'€';
  if(!a)return `<div class="row na"><span></span><div class="tt"><b>${x.t}</b><span class="tag t-x">No aplica: has elegido la otra opción</span></div><div class="amt"></div></div>`;
- const tags=(x.m?'<span class="tag t-m">Falta en el presupuesto</span>':'')+(x.x?'<span class="tag t-x">No lo pediste</span>':'')+(x.p===null&&!x.m?'<span class="tag t-c">A consultar</span>':'')+(!s.on&&!x.m?'<span class="tag t-x">Quitada</span>':'');
- const pin=x.m?'':`<label>precio <input type="text" inputmode="decimal" placeholder="${x.p??''}" data-p="${x.id}" value="${s.p}"> ${pu}</label>`;
+ const tags=(x.m?'<span class="tag t-m">Falta en el presupuesto</span>':'')+(x.p===null&&!x.m?'<span class="tag t-c">A consultar</span>':'')+(!s.on&&!x.m?'<span class="tag t-x">Quitada</span>':'');
+ const pin=shared(x)?'':`<label>precio <input type="text" inputmode="decimal" placeholder="${x.p??''}" data-p="${x.id}" value="${s.p}"> ${pu}</label>`;
  const qin=x.u?`<label>${x.u==='m'?'metros':'unidades'} <input type="number" min="0" step="1" inputmode="numeric" data-q="${x.id}" value="${s.q}"></label>`:'';
  const tot=p==null?'—':fmt(x.u?line(x):p);
  return `<div class="row${x.m?' miss':''}${s.on?'':' off'}">${x.m?'<span></span>':`<input type="checkbox" aria-label="Incluir ${x.t}" data-c="${x.id}" ${s.on?'checked':''}>`}
  <div class="tt"><b>${x.t}</b>${tags}${x.n?`<div class="n">${x.n}</div>`:''}${x.o?`<div class="o">En el PDF: «${x.o}»${x.p!=null?' · '+fmt(x.p)+(x.u?(x.u==='m'?'/m':'/ud'):''):''}</div>`:''}</div>
- <div class="amt"><b>${tot}</b>${qin}${pin}</div></div>`}
+ <div class="amt"><b>${tot}</b>${qin}${pin}</div>${shared(x)?shrow(x):''}</div>`}
+function shrow(x){const r=R[x.id];
+ const meta=r?`${r.precio!=null?esc(fmt(+r.precio))+' · ':''}${esc(r.autor||'')} · ${esc(new Date(r.actualizado).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}))}`:'';
+ if(!EK)return `<div class="shm">${r?(r.respuesta?'Nota: '+esc(r.respuesta)+' · ':'')+meta:'Sin precio todavía'}</div>`;
+ return `<div class="sh"><input data-a="${x.id}" placeholder="Nota (opcional)" value="${esc(r?r.respuesta:'')}" maxlength="300"><input class="sp" data-ap="${x.id}" inputmode="decimal" placeholder="€" value="${esc(r&&r.precio!=null?r.precio:'')}"><button class="btn" data-save="${x.id}">Guardar</button></div><div class="shm" data-msg="${x.id}">${meta}</div>`}
 
 function render(){
  document.getElementById('blocks').innerHTML=B.map(b=>{const its=I.filter(x=>x.b===b.id);const sub=its.reduce((a,x)=>a+line(x),0);
   return `<div class="blk"><div class="bh" style="--c:${b.c}"><h2>${b.n}<small>${b.d}</small></h2><b>${fmt(sub)}</b></div>${its.map(row).join('')}</div>`}).join('');
- qrender();sums()}
+ whoL.hidden=!EK;sums()}
 function sums(){
  const base=I.reduce((a,x)=>a+line(x),0),iva=base*(+S.iva)/100,np=I.filter(pending).length;
  tBase.textContent=fmt(base);tIva.textContent=fmt(iva);tIvaL.textContent='IVA '+S.iva+' %';tTot.textContent=fmt(base+iva);fTot.textContent=fmt(base+iva);
  tPend.textContent=np;fPend.textContent=np?np+' sin precio':'';
  bar.innerHTML=B.map(b=>{const v=I.filter(x=>x.b===b.id).reduce((a,x)=>a+line(x),0);return `<i style="width:${base?v/base*100:0}%;background:${b.c}" title="${b.n}"></i>`}).join('');
  leg.innerHTML=B.map(b=>{const v=I.filter(x=>x.b===b.id).reduce((a,x)=>a+line(x),0);return v?`<span style="--c:${b.c}">${b.n} ${fmt(v)}</span>`:''}).join('');
- document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(t=>t.setAttribute('aria-pressed',S[g.dataset.k]===t.dataset.v)));
+ document.querySelectorAll('.seg[data-k]').forEach(g=>g.querySelectorAll('button').forEach(t=>t.setAttribute('aria-pressed',S[g.dataset.k]===t.dataset.v)));
  save()}
-function qlist(){
- const q=I.filter(x=>applies(x)&&st(x).on&&(x.m||x.p===null)).map(x=>({id:x.id,t:x.m?`${x.t}: no aparece en el presupuesto. ¿Lo incluyes y por cuánto?`:`${x.t}: ¿qué precio tiene?`}));
- q.push({id:'g1',t:'Factura con IVA del 10 % (reforma de vivienda con material de la propiedad).'},{id:'g2',t:'¿Incluye retirada de escombros del baño (plato, mampara, sanitarios) y limpieza final?'},{id:'g3',t:'¿Plazo de la obra y garantía por escrito?'});
- if(S.floor==='spc')q.push({id:'g4',t:'Con SPC: ¿hay que nivelar las juntas del gres antes de colocarlo?'});
- return q}
-function qrender(){
- whoL.hidden=!EK;const keep={};qs.querySelectorAll('[data-a]').forEach(t=>{if(t.dataset.a!==justSaved)keep[t.dataset.a]=[t.value,qs.querySelector(`[data-ap="${t.dataset.a}"]`).value]});
- qs.innerHTML=qlist().map(q=>{const r=R[q.id],k=keep[q.id];
-  const meta=r?`<small>${r.precio!=null?esc(fmt(+r.precio))+' · ':''}${esc(r.autor||'')} · ${esc(new Date(r.actualizado).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}))}</small>`:'';
-  if(!EK)return `<li><span>${q.t}</span>${r?`<div class="ans">${esc(r.respuesta)}${meta}</div>`:'<div class="ans none">Sin responder</div>'}</li>`;
-  return `<li><span>${q.t}</span><div class="qa"><textarea data-a="${q.id}" rows="2" placeholder="Respuesta del contratista">${esc(k?k[0]:r?r.respuesta:'')}</textarea><label>precio <input type="text" inputmode="decimal" data-ap="${q.id}" value="${esc(k?k[1]:r&&r.precio!=null?r.precio:'')}" placeholder="€"></label><button class="btn" data-save="${q.id}">Guardar</button></div><div data-msg="${q.id}">${meta}</div></li>`}).join('')}
 async function load(){
  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),10000);
  try{const r=await fetch(SB+'/rest/v1/respuestas?select=*',{headers:{apikey:SK},signal:ctl.signal});if(!r.ok)throw 0;
-  const rows=await r.json();R={};for(const x of rows)R[x.qid]=x;online=true;
-  sync.textContent=(EK?'Modo edición: puedes guardar respuestas. ':'Solo lectura. ')+'Datos actualizados '+new Date().toLocaleTimeString('es-ES',{timeStyle:'short'})+'.'}
- catch(e){online=false;sync.textContent='No se pueden cargar las respuestas compartidas desde aquí. Abre la versión de GitHub: diegosherpa.github.io/presupuesto-reforma'}
+  const rows=await r.json();R={};for(const x of rows)R[x.qid]=x;
+  sync.textContent=(EK?'Modo edición: pon precio y nota en las partidas «a consultar» o que faltan, y pulsa Guardar. ':'Precios compartidos cargados. ')+'Actualizado a las '+new Date().toLocaleTimeString('es-ES',{timeStyle:'short'})+'.'}
+ catch(e){sync.textContent='No se pueden cargar los precios compartidos desde aquí. Abre la versión de GitHub: diegosherpa.github.io/presupuesto-reforma'}
  finally{clearTimeout(tm)}
  render()}
 async function saveAns(id){
@@ -233,10 +213,9 @@ async function saveAns(id){
  try{localStorage.setItem('reforma-quien',nm)}catch(e){}
  m.innerHTML='<span class="note">Guardando…</span>';
  try{const r=await fetch(SB+'/rest/v1/rpc/guardar_respuesta',{method:'POST',headers:{apikey:SK,'Content-Type':'application/json'},body:JSON.stringify({p_clave:EK,p_qid:id,p_respuesta:t,p_precio:pv?parseFloat(pv):null,p_autor:nm})});
-  const j=await r.json();if(!r.ok)throw new Error(j.message||'error');R[id]=j;justSaved=id;render();justSaved='';
+  const j=await r.json();if(!r.ok)throw new Error(j.message||'error');R[id]=j;render();
   const m2=document.querySelector(`[data-msg="${id}"]`);if(m2)m2.insertAdjacentHTML('afterbegin','<span class="ok">Guardado. </span>')}
  catch(e){m.innerHTML='<span class="err">No se ha guardado: '+esc(e.message==='clave incorrecta'?'el enlace de edición no es válido':'sin conexión, inténtalo otra vez')+'.</span>'}}
-
 
 document.addEventListener('click',e=>{const sv=e.target.closest('[data-save]');if(sv){saveAns(sv.dataset.save);return}const t=e.target.closest('.seg[data-k] button');if(t){S[t.parentNode.dataset.k]=t.dataset.v;render()}});
 document.getElementById('refresh').addEventListener('click',load);
@@ -246,8 +225,6 @@ document.addEventListener('input',e=>{const d=e.target.dataset;
  if(d.p){st(I.find(x=>x.id===d.p)).p=e.target.value;const x=I.find(y=>y.id===d.p),p=price(x);e.target.closest('.row').querySelector('.amt b').textContent=p==null?'—':fmt(x.u?line(x):p);sums();subs()}
  });
 function subs(){document.querySelectorAll('.blk .bh b').forEach((el,i)=>{const b=B[i];if(b)el.textContent=fmt(I.filter(x=>x.b===b.id).reduce((a,x)=>a+line(x),0))})}
-document.getElementById('copy').addEventListener('click',async()=>{const t=qlist().map((q,i)=>{const r=R[q.id];return (i+1)+'. '+q.t+(r?'\n   Respuesta: '+r.respuesta+(r.precio!=null?' ('+fmt(+r.precio)+')':'')+' — '+r.autor:'')}).join('\n');
- try{await navigator.clipboard.writeText(t);cmsg.textContent='Preguntas copiadas.'}catch(e){cmsg.textContent='No se pudo copiar: selecciona la lista y cópiala a mano.'}});
 document.getElementById('reset').addEventListener('click',()=>{S=def();render()});
 try{who.value=localStorage.getItem('reforma-quien')||''}catch(e){}
 render();load();addEventListener('hashchange',()=>location.reload());
