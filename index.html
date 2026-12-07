@@ -23,11 +23,19 @@ h1{font-size:clamp(28px,4.4vw,44px);line-height:1.05;margin:0 0 6px;text-wrap:ba
 h2{font-size:22px;margin:0;line-height:1.2}
 .top{background:var(--top);color:#f4f2ee}
 .top p{margin:0;color:#c6c3bc;max-width:60ch}
-.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:26px 0 16px}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:26px 0 16px}
 .tot div{border-left:3px solid #4a4e55;padding-left:12px}
-.tot b{display:block;font-size:clamp(24px,3.4vw,34px);line-height:1.1;white-space:nowrap}
+.tot b{display:block;font-size:clamp(22px,2.3vw,28px);line-height:1.1;white-space:nowrap}
 .tot .big{border-color:var(--acc);grid-column:1/-1}.tot .big b{font-size:clamp(34px,6vw,56px);color:#fff}
 .tot span{font-size:13px;color:#b6b3ac}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:24px 40px;align-items:start}
+@media(max-width:900px){.hero{grid-template-columns:1fr}}
+.save{background:#2c2f35;border-radius:10px;padding:16px 18px;color:#e9e6e0}
+.save h2{font-size:18px;color:#fff;margin:0}.save .sum{font-size:13px;color:#b6b3ac;margin:2px 0 10px}.save .sum b{color:#7fd3a0;font-size:16px}
+.save ol{list-style:none;margin:0;padding:0}
+.save li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-top:1px solid #42464d}
+.save li b{font-weight:600;font-size:15px}.save li em{font-style:normal;font-weight:700;white-space:nowrap;color:#7fd3a0}
+.save li.w em{color:#f2b36b}.save li p{grid-column:1/-1;margin:0;font-size:13px;color:#b6b3ac;max-width:none}
 .bar{display:flex;height:22px;border-radius:4px;overflow:hidden;background:#33363c}
 .bar i{display:block;height:100%;transition:width .35s}
 .leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:#d4d1ca}
@@ -72,7 +80,7 @@ input[type=checkbox]{width:24px;height:24px;margin:2px 10px;accent-color:var(--a
 </style>
 </head>
 <body>
-<header class="band top"><div class="wrap">
+<header class="band top"><div class="wrap hero"><div>
 <h1>Presupuesto de la reforma: tú decides qué entra</h1>
 <p>Presupuesto nº 275-26 de mano de obra más los materiales que compráis vosotros, traducido a trabajos que se entienden. Marca o quita partidas, elige opción de suelo y de baño, y mete los precios que faltan cuando te los den.</p>
 <div class="tot">
@@ -83,6 +91,8 @@ input[type=checkbox]{width:24px;height:24px;margin:2px 10px;accent-color:var(--a
 </div>
 <div class="bar" id="bar"></div>
 <div class="leg" id="leg"></div>
+</div>
+<aside class="save" aria-labelledby="sv"><h2 id="sv">Dónde puedes ahorrar</h2><p class="sum" id="svSum"></p><ol id="svList"></ol></aside>
 </div></header>
 
 <section class="band"><div class="wrap">
@@ -156,7 +166,8 @@ const I=[
  {id:'x1',b:'mat',w:'spc',t:'Suelo SPC Dioco Bamako',n:'Unos 45 m² más margen para cortes.',p:22.37,u:'m2',q:51.04},
  {id:'x2',b:'mat',w:'por',t:'Suelo porcelánico Pamesa Viggo',n:'Unos 45 m² más margen para cortes.',p:18.05,u:'m2',q:49.5},
  {id:'x3',b:'mat',t:'Rodapié PVC blanco lacado 10 cm',n:'Piezas de 2,20 m (6,22 €/m). 20 piezas = 44 m.',p:13.67,u:'pz',q:20},
- {id:'x4',b:'mat',t:'Revestimiento baño Hazell (marfil liso / con relieve)',n:'24,2 m² con margen. Liso 11,63 €/m², con relieve 12,13 €/m². Precio aproximado.',p:285},
+ {id:'x4',b:'mat',t:'Revestimiento baño Hazell (marfil liso / con relieve)',n:'24,2 m² con margen. Liso 11,63 €/m², con relieve 12,13 €/m². Precio aproximado. Es azulejo: solo con «Picar y alicatar».',p:285,w:'pic'},
+ {id:'x12',b:'mat',w:'pan',t:'Paneles para las paredes del baño',n:'Mete aquí el precio de los paneles que elijáis.',p:null},
  {id:'x5',b:'mat',t:'Mueble de baño verde musgo, 3 cajones',p:369.78},
  {id:'x6',b:'mat',t:'Lavabo',p:58.08},
  {id:'x7',b:'mat',t:'Inodoro Roca The Gap',p:378.61},
@@ -208,7 +219,27 @@ function sums(){
  tPend.textContent=np;fPend.textContent=np?np+' sin precio':'';
  bar.innerHTML=B.map(b=>{const v=I.filter(x=>x.b===b.id).reduce((a,x)=>a+line(x),0)*(b.mat?1:1.1);return `<i style="width:${all?v/all*100:0}%;background:${b.c}" title="${b.n}"></i>`}).join('');
  leg.innerHTML=B.map(b=>{const v=I.filter(x=>x.b===b.id).reduce((a,x)=>a+line(x),0);return v?`<span style="--c:${b.c}">${b.n} ${fmt(v)}</span>`:''}).join('');
- document.querySelectorAll('.seg[data-k]').forEach(g=>g.querySelectorAll('button').forEach(t=>{t.setAttribute('aria-pressed',o[g.dataset.k]===t.dataset.v);t.disabled=!EK}))}
+ document.querySelectorAll('.seg[data-k]').forEach(g=>g.querySelectorAll('button').forEach(t=>{t.setAttribute('aria-pressed',o[g.dataset.k]===t.dataset.v);t.disabled=!EK}));tips()}
+function totWith(o2){const k=R.opt;R.opt=Object.assign(opt(),o2);const b=I.filter(x=>!isMat(x)).reduce((a,x)=>a+line(x),0),m=I.filter(isMat).reduce((a,x)=>a+line(x),0);R.opt=k;return b*1.1+m}
+function tips(){
+ const T=[],o=opt(),g=id=>I.find(x=>x.id===id),act=id=>{const x=g(id);return applies(x)&&on(x)},L=id=>line(g(id)),now=totWith({});
+ const fo=o.floor==='spc'?'por':'spc',fd=now-totWith({floor:fo});
+ if(fd>1)T.push({a:fd,t:o.floor==='spc'?'Suelo porcelánico en vez de SPC':'Suelo SPC en vez de porcelánico',d:(o.floor==='spc'?'Te quitas desmontar la puerta blindada y recortar el granito, y el material es más barato. ':'')+'Ojo: con porcelánico falta el precio de nivelar el resto del piso.'});
+ if(o.bath==='pic'){const v=L('b2')*1.1+L('x4');if(v>0)T.push({a:v,t:'Paneles en el baño en vez de picar y alicatar',d:'Sin picado ni escombros ni azulejo. Resta lo que cuesten los paneles.'})}
+ if(o.bath==='pan'&&act('b1'))T.push({a:null,w:1,t:'Negocia el revestimiento del baño',d:'Cobra '+fmt(price(g('b1')))+' igual por paneles que por azulejo, y los paneles se ponen mucho más rápido.'});
+ const p1=g('p1'),q1=+st(p1).q||0;if(act('p1')&&q1&&price(p1)>200)T.push({a:(price(p1)-190)*q1*1.1,t:'Puertas con la otra oferta (unos 190 €/ud)',d:q1+' puertas a '+fmt(price(p1))+' frente a 180–200 €.'});
+ if(act('p1')&&q1&&act('s8')&&L('s8'))T.push({a:L('s8')*1.1,t:'No pagues desmontar y recolocar puertas viejas',d:'Si las cambias por nuevas, sobra «Desmontar puertas de paso y volver a colocarlas».'});
+ if(act('x9')&&act('d3'))T.push({a:L('x9'),w:1,t:'El plato de ducha, que no lo pagues dos veces',d:'Pregunta si los '+fmt(L('d3'))+' de cambiar el plato incluyen el plato. Si lo pone él, no lo compréis.'});
+ if(act('x11'))T.push({a:L('x11'),t:'Columna auxiliar',d:'Es opcional.'});
+ const fl=g(o.floor==='spc'?'x1':'x2'),qf=+st(fl).q||0,need=Math.ceil(45*1.08);if(act(fl.id)&&qf>need)T.push({a:(qf-need)*price(fl),t:'Menos margen de suelo',d:'Pides '+String(qf).replace('.',',')+' m² para unos 45 m². Con un 8 % de margen bastan '+need+' m².'});
+ const rd=g('x3'),pz=Math.ceil(38*1.1/2.2),qr=+st(rd).q||0;if(act('x3')&&qr>pz)T.push({a:(qr-pz)*price(rd),t:'Una pieza de rodapié menos',d:'38 m + 10 % = 41,8 m: bastan '+pz+' piezas de 2,20 m.'});
+ if(o.floor==='spc'&&act('s6'))T.push({a:L('s6')*1.1,w:1,t:'Pregunta si hace falta cortar el granito',d:'Si el suelo puede acabar contra el zócalo con un perfil de remate, te ahorras el corte.'});
+ if(o.floor==='spc'&&act('s5'))T.push({a:null,w:1,t:'Puerta blindada: ¿basta con rebajarla?',d:'Pregunta si llega con ajustar la hoja por abajo en vez de desmontarla y volverla a montar ('+fmt(L('s5')*1.1)+').'});
+ const base=I.filter(x=>!isMat(x)).reduce((a,x)=>a+line(x),0);T.push({a:base*.11,w:1,t:'Que te facture al 10 % de IVA',d:'Al 21 % pagarías esto de más. Con el material puesto por vosotros, os toca el 10 %.'});
+ const np=I.filter(pending).length;if(np)T.push({a:null,w:1,t:np+' partidas sin precio',d:'El total real será más alto: pide esos precios antes de firmar.'});
+ const firm=T.filter(x=>!x.w&&x.a).reduce((a,x)=>a+x.a,0);
+ svSum.innerHTML=firm?'Podrías ahorrar hasta <b>'+fmt(firm)+'</b> (con IVA). En naranja, cosas que vigilar.':'En naranja, cosas que vigilar.';
+ svList.innerHTML=T.sort((a,b)=>(a.w||0)-(b.w||0)||(b.a||0)-(a.a||0)).map(x=>`<li${x.w?' class="w"':''}><b>${x.t}</b><em>${x.a?(x.w?'':'−')+fmt(x.a):''}</em><p>${x.d}</p></li>`).join('')}
 function status(t){sync.textContent=t}
 async function poll(){
  if(document.hidden)return;
