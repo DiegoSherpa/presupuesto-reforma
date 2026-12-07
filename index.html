@@ -62,8 +62,17 @@ input[type=checkbox]{width:24px;height:24px;margin:2px 10px;accent-color:var(--a
 .amt label{white-space:nowrap;font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center;justify-content:flex-end;margin-top:4px}
 .amt input{font:inherit;font-size:16px;width:86px;min-height:40px;padding:4px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);text-align:right}
 .qs{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-top:14px}
-.qs ol{margin:10px 0 0;padding-left:22px}.qs li{margin-bottom:14px}.qs textarea{display:block;width:100%;margin-top:6px;font:inherit;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);resize:vertical}.qs textarea:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.qs ol{margin:10px 0 0;padding-left:22px}.qs li{margin-bottom:14px}.qs textarea{display:block;width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);resize:vertical}.qs textarea:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 .note{font-size:14px;color:var(--mut)}
+.qa{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:6px;align-items:start}
+.qa input{font:inherit;font-size:16px;width:110px;min-height:44px;padding:6px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);text-align:right}
+.qa .btn{grid-column:1/-1;justify-self:start}
+.ans{margin-top:6px;padding:8px 12px;border-left:3px solid #1d6b66;background:var(--bg);border-radius:4px}
+.ans small{display:block;color:var(--mut);font-size:13px}
+.ans.none{border-color:var(--line);color:var(--mut)}
+.who{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--mut);margin-bottom:12px}
+.who input{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.ok{color:#1d8a4a;font-size:14px}.err{color:#c0392b;font-size:14px}
 .foot{position:fixed;left:0;right:0;bottom:0;background:var(--top);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px max(5vw,16px);font-size:15px;z-index:5;flex-wrap:wrap}
 .foot b{font-size:20px;white-space:nowrap}
 .foot .btn{color:#fff;border-color:#555;min-height:40px;padding:6px 12px}
@@ -94,11 +103,12 @@ input[type=checkbox]{width:24px;height:24px;margin:2px 10px;accent-color:var(--a
 </div>
 <div id="blocks"></div>
 
-<div class="blk"><div class="bh" style="--c:var(--acc)"><h2>Preguntas para el contratista<small>Escribe debajo de cada una lo que te conteste. Se guarda en este navegador. Para que quede en el documento para todos, pulsa «Copiar preguntas y respuestas» y pégaselo a Claude.</small></h2>
-<button class="btn" id="copy">Copiar preguntas y respuestas</button></div>
-<div class="qs"><ol id="qs"></ol><p class="note" id="cmsg"></p></div></div>
+<div class="blk"><div class="bh" style="--c:var(--acc)"><h2>Preguntas para el contratista<small id="qhelp">Las respuestas y precios se comparten: los ve todo el que abre este enlace.</small></h2>
+<div class="seg"><button class="btn" id="refresh">Actualizar</button><button class="btn" id="copy">Copiar preguntas y respuestas</button></div></div>
+<p class="note" id="sync">Conectando…</p>
+<div class="qs"><label class="who" id="whoL" hidden>Tu nombre (sale junto a lo que guardes) <input id="who" maxlength="60" autocomplete="name"></label><ol id="qs"></ol><p class="note" id="cmsg"></p></div></div>
 
-<p class="note" style="margin-top:28px">Pintura no incluida en el presupuesto. Pide 10 % de señal para reservar fecha. Lo que marques se guarda en este navegador.</p>
+<p class="note" style="margin-top:28px">Pintura no incluida en el presupuesto. Pide 10 % de señal para reservar fecha. Las casillas y precios que cambies arriba solo se guardan en este navegador; las respuestas de abajo se guardan para todos.</p>
 <p class="note"><button class="btn" id="reset">Volver a los valores iniciales</button></p>
 </div></section>
 
@@ -157,6 +167,10 @@ const I=[
  {id:'p3',b:'puertas',t:'Pestillo (condena) en puerta',o:'Condena puerta',p:21,off:1},
  {id:'p4',b:'puertas',t:'Decoración de 4 líneas en puerta',o:'Decoración pico gorrión (4 líneas horizontales)',p:30,off:1},
 ];
+const SB='https://kdvymltquispeocemvem.supabase.co',SK='sb_publishable_QWof14f3pB6xFJKR35TcJg_CMfn49oX';
+const EK=(location.hash.match(/^#editar-([A-Za-z0-9_-]+)$/)||[])[1]||'';
+let R={},online=false,justSaved='';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='reforma-presu-v1';
 const def=()=>({floor:'spc',bath:'pan',iva:'10',it:{},ans:{}});
 let S=def();
@@ -164,9 +178,9 @@ try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.it)S=Object.assign(def
 S.iva='10';if(!S.ans)S.ans={};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const st=x=>{if(!S.it[x.id])S.it[x.id]={on:!x.off,q:x.q??1,p:''};return S.it[x.id]};
-const fmt=n=>n.toLocaleString('es-ES',{maximumFractionDigits:0})+' €';
+const fmt=n=>n.toLocaleString('es-ES',{maximumFractionDigits:0})+' €';
 const applies=x=>!x.w||x.w===S.floor||x.w===S.bath;
-const price=x=>{const s=st(x);const v=parseFloat(String(s.p).replace(',','.'));return isNaN(v)?(x.p??null):v};
+const price=x=>{const s=st(x);const v=parseFloat(String(s.p).replace(',','.'));if(!isNaN(v))return v;const r=R[x.id];if(r&&r.precio!=null&&!x.u)return +r.precio;return x.p??null};
 const line=x=>{const s=st(x);if(!applies(x)||!s.on)return 0;const p=price(x);if(p==null)return 0;return x.u?p*(+s.q||0):p};
 const pending=x=>{const s=st(x);return applies(x)&&s.on&&(price(x)==null||(x.u&&!(+s.q)))};
 
@@ -176,7 +190,7 @@ function row(x){
  const tags=(x.m?'<span class="tag t-m">Falta en el presupuesto</span>':'')+(x.x?'<span class="tag t-x">No lo pediste</span>':'')+(x.p===null&&!x.m?'<span class="tag t-c">A consultar</span>':'')+(!s.on&&!x.m?'<span class="tag t-x">Quitada</span>':'');
  const pin=x.m?'':`<label>precio <input type="text" inputmode="decimal" placeholder="${x.p??''}" data-p="${x.id}" value="${s.p}"> ${pu}</label>`;
  const qin=x.u?`<label>${x.u==='m'?'metros':'unidades'} <input type="number" min="0" step="1" inputmode="numeric" data-q="${x.id}" value="${s.q}"></label>`:'';
- const tot=x.m?'—':(p==null?'—':fmt(x.u?line(x):p));
+ const tot=p==null?'—':fmt(x.u?line(x):p);
  return `<div class="row${x.m?' miss':''}${s.on?'':' off'}">${x.m?'<span></span>':`<input type="checkbox" aria-label="Incluir ${x.t}" data-c="${x.id}" ${s.on?'checked':''}>`}
  <div class="tt"><b>${x.t}</b>${tags}${x.n?`<div class="n">${x.n}</div>`:''}${x.o?`<div class="o">En el PDF: «${x.o}»${x.p!=null?' · '+fmt(x.p)+(x.u?(x.u==='m'?'/m':'/ud'):''):''}</div>`:''}</div>
  <div class="amt"><b>${tot}</b>${qin}${pin}</div></div>`}
@@ -198,20 +212,45 @@ function qlist(){
  q.push({id:'g1',t:'Factura con IVA del 10 % (reforma de vivienda con material de la propiedad).'},{id:'g2',t:'¿Incluye retirada de escombros del baño (plato, mampara, sanitarios) y limpieza final?'},{id:'g3',t:'¿Plazo de la obra y garantía por escrito?'});
  if(S.floor==='spc')q.push({id:'g4',t:'Con SPC: ¿hay que nivelar las juntas del gres antes de colocarlo?'});
  return q}
-function qrender(){qs.innerHTML=qlist().map(q=>`<li><span>${q.t}</span><textarea data-a="${q.id}" rows="2" placeholder="Respuesta del contratista">${(S.ans[q.id]||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')}</textarea></li>`).join('')}
+function qrender(){
+ whoL.hidden=!EK;const keep={};qs.querySelectorAll('[data-a]').forEach(t=>{if(t.dataset.a!==justSaved)keep[t.dataset.a]=[t.value,qs.querySelector(`[data-ap="${t.dataset.a}"]`).value]});
+ qs.innerHTML=qlist().map(q=>{const r=R[q.id],k=keep[q.id];
+  const meta=r?`<small>${r.precio!=null?esc(fmt(+r.precio))+' · ':''}${esc(r.autor||'')} · ${esc(new Date(r.actualizado).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}))}</small>`:'';
+  if(!EK)return `<li><span>${q.t}</span>${r?`<div class="ans">${esc(r.respuesta)}${meta}</div>`:'<div class="ans none">Sin responder</div>'}</li>`;
+  return `<li><span>${q.t}</span><div class="qa"><textarea data-a="${q.id}" rows="2" placeholder="Respuesta del contratista">${esc(k?k[0]:r?r.respuesta:'')}</textarea><label>precio <input type="text" inputmode="decimal" data-ap="${q.id}" value="${esc(k?k[1]:r&&r.precio!=null?r.precio:'')}" placeholder="€"></label><button class="btn" data-save="${q.id}">Guardar</button></div><div data-msg="${q.id}">${meta}</div></li>`}).join('')}
+async function load(){
+ const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),10000);
+ try{const r=await fetch(SB+'/rest/v1/respuestas?select=*',{headers:{apikey:SK},signal:ctl.signal});if(!r.ok)throw 0;
+  const rows=await r.json();R={};for(const x of rows)R[x.qid]=x;online=true;
+  sync.textContent=(EK?'Modo edición: puedes guardar respuestas. ':'Solo lectura. ')+'Datos actualizados '+new Date().toLocaleTimeString('es-ES',{timeStyle:'short'})+'.'}
+ catch(e){online=false;sync.textContent='No se pueden cargar las respuestas compartidas desde aquí. Abre la versión de GitHub: diegosherpa.github.io/presupuesto-reforma'}
+ finally{clearTimeout(tm)}
+ render()}
+async function saveAns(id){
+ const m=document.querySelector(`[data-msg="${id}"]`),t=document.querySelector(`[data-a="${id}"]`).value.trim(),pv=document.querySelector(`[data-ap="${id}"]`).value.trim().replace(',','.'),nm=who.value.trim();
+ if(!nm){m.innerHTML='<span class="err">Pon tu nombre arriba antes de guardar.</span>';who.focus();return}
+ if(pv&&isNaN(parseFloat(pv))){m.innerHTML='<span class="err">El precio tiene que ser un número.</span>';return}
+ try{localStorage.setItem('reforma-quien',nm)}catch(e){}
+ m.innerHTML='<span class="note">Guardando…</span>';
+ try{const r=await fetch(SB+'/rest/v1/rpc/guardar_respuesta',{method:'POST',headers:{apikey:SK,'Content-Type':'application/json'},body:JSON.stringify({p_clave:EK,p_qid:id,p_respuesta:t,p_precio:pv?parseFloat(pv):null,p_autor:nm})});
+  const j=await r.json();if(!r.ok)throw new Error(j.message||'error');R[id]=j;justSaved=id;render();justSaved='';
+  const m2=document.querySelector(`[data-msg="${id}"]`);if(m2)m2.insertAdjacentHTML('afterbegin','<span class="ok">Guardado. </span>')}
+ catch(e){m.innerHTML='<span class="err">No se ha guardado: '+esc(e.message==='clave incorrecta'?'el enlace de edición no es válido':'sin conexión, inténtalo otra vez')+'.</span>'}}
 
 
-document.addEventListener('click',e=>{const t=e.target.closest('.seg button');if(t){S[t.parentNode.dataset.k]=t.dataset.v;render()}});
+document.addEventListener('click',e=>{const sv=e.target.closest('[data-save]');if(sv){saveAns(sv.dataset.save);return}const t=e.target.closest('.seg[data-k] button');if(t){S[t.parentNode.dataset.k]=t.dataset.v;render()}});
+document.getElementById('refresh').addEventListener('click',load);
 document.addEventListener('change',e=>{const d=e.target.dataset;if(d.c){st(I.find(x=>x.id===d.c)).on=e.target.checked;render()}});
 document.addEventListener('input',e=>{const d=e.target.dataset;
  if(d.q){st(I.find(x=>x.id===d.q)).q=e.target.value;const r=e.target.closest('.row');r.querySelector('.amt b').textContent=fmt(line(I.find(x=>x.id===d.q)));sums();subs()}
  if(d.p){st(I.find(x=>x.id===d.p)).p=e.target.value;const x=I.find(y=>y.id===d.p),p=price(x);e.target.closest('.row').querySelector('.amt b').textContent=p==null?'—':fmt(x.u?line(x):p);sums();subs()}
- if(d.a){S.ans[d.a]=e.target.value;save()}});
+ });
 function subs(){document.querySelectorAll('.blk .bh b').forEach((el,i)=>{const b=B[i];if(b)el.textContent=fmt(I.filter(x=>x.b===b.id).reduce((a,x)=>a+line(x),0))})}
-document.getElementById('copy').addEventListener('click',async()=>{const t=qlist().map((q,i)=>(i+1)+'. '+q.t+(S.ans[q.id]?'\n   Respuesta: '+S.ans[q.id]:'')).join('\n');
+document.getElementById('copy').addEventListener('click',async()=>{const t=qlist().map((q,i)=>{const r=R[q.id];return (i+1)+'. '+q.t+(r?'\n   Respuesta: '+r.respuesta+(r.precio!=null?' ('+fmt(+r.precio)+')':'')+' — '+r.autor:'')}).join('\n');
  try{await navigator.clipboard.writeText(t);cmsg.textContent='Preguntas copiadas.'}catch(e){cmsg.textContent='No se pudo copiar: selecciona la lista y cópiala a mano.'}});
 document.getElementById('reset').addEventListener('click',()=>{S=def();render()});
-render();
+try{who.value=localStorage.getItem('reforma-quien')||''}catch(e){}
+render();load();addEventListener('hashchange',()=>location.reload());
 }
 </script>
 </body>
