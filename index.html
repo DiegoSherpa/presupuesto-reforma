@@ -39,6 +39,7 @@ h2{font-size:22px;margin:0;line-height:1.2}
 .seg{display:flex;flex-wrap:wrap;gap:8px}
 .seg button,.btn{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:8px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.seg button:disabled{cursor:default}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .blk{margin-top:28px}
 .bh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:3px solid var(--c);padding-bottom:6px;flex-wrap:wrap}
@@ -64,11 +65,10 @@ input[type=checkbox]{width:24px;height:24px;margin:2px 10px;accent-color:var(--a
 .who{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--mut)}
 .who input{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .shared{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:20px;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:10px}.shared .note{margin:0;flex:1 1 260px}
-.sh{grid-column:2/-1;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-top:6px}.sh input{font:inherit;font-size:16px;min-height:44px;padding:6px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}.sh .sp{width:100px;text-align:right}.shm{grid-column:2/-1;font-size:13px;color:var(--mut)}
-.ok{color:#1d8a4a;font-size:14px}.err{color:#c0392b;font-size:14px}
+.sh{grid-column:2/-1;margin-top:6px}.sh input{width:100%;font:inherit;font-size:16px;min-height:44px;padding:6px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}.shm{grid-column:2/-1;font-size:13px;color:var(--mut)}
 .foot{position:fixed;left:0;right:0;bottom:0;background:var(--top);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px max(5vw,16px);font-size:15px;z-index:5;flex-wrap:wrap}
 .foot b{font-size:20px;white-space:nowrap}
-@media(max-width:600px){.row{grid-template-columns:40px minmax(0,1fr)}.amt{grid-column:2;text-align:left}.amt label{justify-content:flex-start}.sh{grid-template-columns:minmax(0,1fr) auto}.sh .btn{grid-column:1/-1;justify-self:start}}
+@media(max-width:600px){.row{grid-template-columns:40px minmax(0,1fr)}.amt{grid-column:2;text-align:left}.amt label{justify-content:flex-start}}
 </style>
 </head>
 <body>
@@ -93,11 +93,10 @@ input[type=checkbox]{width:24px;height:24px;margin:2px 10px;accent-color:var(--a
   <div class="seg" data-k="bath"><button data-v="pan">Paneles encima</button><button data-v="pic">Picar y alicatar</button></div></div>
  <div class="opt"><h3>IVA: 10 %</h3><p>Reforma de vivienda habitual de particular, con más de 2 años y con el material puesto por ti: le toca el IVA reducido del 10 %. Si te factura al 21 %, está mal.</p></div>
 </div>
-<div class="shared"><p class="note" id="sync">Conectando…</p><label class="who" id="whoL" hidden>Tu nombre (sale junto a los precios que guardes) <input id="who" maxlength="60" autocomplete="name"></label><button class="btn" id="refresh">Actualizar</button></div>
+<div class="shared"><p class="note" id="sync">Conectando…</p><label class="who" id="whoL" hidden>Tu nombre (opcional, queda en el historial) <input id="who" maxlength="60" autocomplete="name"></label></div>
 <div id="blocks"></div>
 
-<p class="note" style="margin-top:28px">Pintura no incluida en el presupuesto. Pide 10 % de señal para reservar fecha. Los precios de las partidas «a consultar» y «falta en el presupuesto» se comparten con todos. Las casillas y los demás precios que cambies solo se guardan en este navegador.</p>
-<p class="note"><button class="btn" id="reset">Volver a los valores iniciales</button></p>
+<p class="note" style="margin-top:28px">Pintura no incluida en el presupuesto. Pide 10 % de señal para reservar fecha. Todo lo que cambies (opciones, casillas, precios, cantidades y notas) se guarda para todos y se ve igual en cualquier dispositivo. Cada cambio queda en un historial.</p>
 </div></section>
 
 <div class="foot"><span>Total con IVA <b id="fTot">0 €</b></span><span id="fPend"></span></div>
@@ -155,79 +154,75 @@ const I=[
 ];
 const SB='https://kdvymltquispeocemvem.supabase.co',SK='sb_publishable_QWof14f3pB6xFJKR35TcJg_CMfn49oX';
 const EK=(location.hash.match(/^#editar-([A-Za-z0-9_-]+)$/)||[])[1]||'';
-let R={};
+const H={apikey:SK,'Content-Type':'application/json'};
+let R={},sig='',ok=false,pend={},timers={};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KEY='reforma-presu-v1';
-const def=()=>({floor:'spc',bath:'pan',iva:'10',it:{}});
-let S=def();
-try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.it)S=Object.assign(def(),r)}catch(e){}
-S.iva='10';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const st=x=>{if(!S.it[x.id])S.it[x.id]={on:!x.off,q:x.q??1,p:''};return S.it[x.id]};
 const fmt=n=>n.toLocaleString('es-ES',{maximumFractionDigits:0})+' €';
-const applies=x=>!x.w||x.w===S.floor||x.w===S.bath;
-const shared=x=>x.m||x.p===null;
-const price=x=>{if(shared(x)){const r=R[x.id];return r&&r.precio!=null?+r.precio:null}const s=st(x);const v=parseFloat(String(s.p).replace(',','.'));return isNaN(v)?x.p:v};
-const line=x=>{const s=st(x);if(!applies(x)||!s.on)return 0;const p=price(x);if(p==null)return 0;return x.u?p*(+s.q||0):p};
-const pending=x=>{const s=st(x);return applies(x)&&s.on&&(price(x)==null||(x.u&&!(+s.q)))};
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isNaN(n)?null:n};
+const opt=()=>Object.assign({floor:'spc',bath:'pan'},R.opt);
+const st=x=>Object.assign({on:!x.off,q:x.q??1,p:null,nota:''},R[x.id]);
+const applies=x=>{const o=opt();return !x.w||x.w===o.floor||x.w===o.bath};
+const free=x=>x.m||x.p===null;
+const price=x=>{const v=num(st(x).p);return v!=null?v:(x.p??null)};
+const on=x=>x.m?true:st(x).on;
+const line=x=>{if(!applies(x)||!on(x))return 0;const p=price(x);if(p==null)return 0;return x.u?p*(+st(x).q||0):p};
+const pending=x=>applies(x)&&on(x)&&(price(x)==null||(x.u&&!(+st(x).q)));
+const ro=EK?'':' disabled';
 
 function row(x){
  const s=st(x),a=applies(x),p=price(x),pu=x.u==='m'?'€/m':x.u?'€/ud':'€';
  if(!a)return `<div class="row na"><span></span><div class="tt"><b>${x.t}</b><span class="tag t-x">No aplica: has elegido la otra opción</span></div><div class="amt"></div></div>`;
- const tags=(x.m?'<span class="tag t-m">Falta en el presupuesto</span>':'')+(x.p===null&&!x.m?'<span class="tag t-c">A consultar</span>':'')+(!s.on&&!x.m?'<span class="tag t-x">Quitada</span>':'');
- const pin=shared(x)?'':`<label>precio <input type="text" inputmode="decimal" placeholder="${x.p??''}" data-p="${x.id}" value="${s.p}"> ${pu}</label>`;
- const qin=x.u?`<label>${x.u==='m'?'metros':'unidades'} <input type="number" min="0" step="1" inputmode="numeric" data-q="${x.id}" value="${s.q}"></label>`:'';
- const tot=p==null?'—':fmt(x.u?line(x):p);
- return `<div class="row${x.m?' miss':''}${s.on?'':' off'}">${x.m?'<span></span>':`<input type="checkbox" aria-label="Incluir ${x.t}" data-c="${x.id}" ${s.on?'checked':''}>`}
+ const tags=(x.m?'<span class="tag t-m">Falta en el presupuesto</span>':'')+(x.p===null&&!x.m?'<span class="tag t-c">A consultar</span>':'')+(!on(x)?'<span class="tag t-x">Quitada</span>':'');
+ const pin=`<label>precio <input type="text" inputmode="decimal" placeholder="${x.p??'€'}" data-f="p" data-id="${x.id}" value="${esc(s.p??'')}"${ro}> ${pu}</label>`;
+ const qin=x.u?`<label>${x.u==='m'?'metros':'unidades'} <input type="number" min="0" step="1" inputmode="numeric" data-f="q" data-id="${x.id}" value="${esc(s.q)}"${ro}></label>`:'';
+ const nota=free(x)?(EK?`<div class="sh"><input data-f="nota" data-id="${x.id}" placeholder="Nota (opcional)" value="${esc(s.nota)}" maxlength="300"></div>`:(s.nota?`<div class="shm">Nota: ${esc(s.nota)}</div>`:'')):'';
+ const meta=R['_'+x.id]?`<div class="shm">Cambiado por ${esc(R['_'+x.id].autor||'alguien')} · ${esc(R['_'+x.id].t)}</div>`:'';
+ return `<div class="row${x.m?' miss':''}${on(x)?'':' off'}">${x.m?'<span></span>':`<input type="checkbox" aria-label="Incluir ${x.t}" data-f="on" data-id="${x.id}" ${on(x)?'checked':''}${ro}>`}
  <div class="tt"><b>${x.t}</b>${tags}${x.n?`<div class="n">${x.n}</div>`:''}${x.o?`<div class="o">En el PDF: «${x.o}»${x.p!=null?' · '+fmt(x.p)+(x.u?(x.u==='m'?'/m':'/ud'):''):''}</div>`:''}</div>
- <div class="amt"><b>${tot}</b>${qin}${pin}</div>${shared(x)?shrow(x):''}</div>`}
-function shrow(x){const r=R[x.id];
- const meta=r?`${r.precio!=null?esc(fmt(+r.precio))+' · ':''}${esc(r.autor||'')} · ${esc(new Date(r.actualizado).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}))}`:'';
- if(!EK)return `<div class="shm">${r?(r.respuesta?'Nota: '+esc(r.respuesta)+' · ':'')+meta:'Sin precio todavía'}</div>`;
- return `<div class="sh"><input data-a="${x.id}" placeholder="Nota (opcional)" value="${esc(r?r.respuesta:'')}" maxlength="300"><input class="sp" data-ap="${x.id}" inputmode="decimal" placeholder="€" value="${esc(r&&r.precio!=null?r.precio:'')}"><button class="btn" data-save="${x.id}">Guardar</button></div><div class="shm" data-msg="${x.id}">${meta}</div>`}
+ <div class="amt"><b>${p==null?'—':fmt(x.u?line(x):p)}</b>${qin}${pin}</div>${nota}${meta}</div>`}
 
 function render(){
+ const ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.id?[ae.dataset.id,ae.dataset.f,ae.selectionStart]:null;
  document.getElementById('blocks').innerHTML=B.map(b=>{const its=I.filter(x=>x.b===b.id);const sub=its.reduce((a,x)=>a+line(x),0);
   return `<div class="blk"><div class="bh" style="--c:${b.c}"><h2>${b.n}<small>${b.d}</small></h2><b>${fmt(sub)}</b></div>${its.map(row).join('')}</div>`}).join('');
+ if(fk){const el=document.querySelector(`[data-id="${fk[0]}"][data-f="${fk[1]}"]`);if(el){el.focus();try{if(fk[2]!=null)el.setSelectionRange(fk[2],fk[2])}catch(e){}}}
  whoL.hidden=!EK;sums()}
 function sums(){
- const base=I.reduce((a,x)=>a+line(x),0),iva=base*(+S.iva)/100,np=I.filter(pending).length;
- tBase.textContent=fmt(base);tIva.textContent=fmt(iva);tIvaL.textContent='IVA '+S.iva+' %';tTot.textContent=fmt(base+iva);fTot.textContent=fmt(base+iva);
+ const base=I.reduce((a,x)=>a+line(x),0),iva=base*.1,np=I.filter(pending).length,o=opt();
+ tBase.textContent=fmt(base);tIva.textContent=fmt(iva);tIvaL.textContent='IVA 10 %';tTot.textContent=fmt(base+iva);fTot.textContent=fmt(base+iva);
  tPend.textContent=np;fPend.textContent=np?np+' sin precio':'';
  bar.innerHTML=B.map(b=>{const v=I.filter(x=>x.b===b.id).reduce((a,x)=>a+line(x),0);return `<i style="width:${base?v/base*100:0}%;background:${b.c}" title="${b.n}"></i>`}).join('');
  leg.innerHTML=B.map(b=>{const v=I.filter(x=>x.b===b.id).reduce((a,x)=>a+line(x),0);return v?`<span style="--c:${b.c}">${b.n} ${fmt(v)}</span>`:''}).join('');
- document.querySelectorAll('.seg[data-k]').forEach(g=>g.querySelectorAll('button').forEach(t=>t.setAttribute('aria-pressed',S[g.dataset.k]===t.dataset.v)));
- save()}
-async function load(){
- const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),10000);
- try{const r=await fetch(SB+'/rest/v1/respuestas?select=*',{headers:{apikey:SK},signal:ctl.signal});if(!r.ok)throw 0;
-  const rows=await r.json();R={};for(const x of rows)R[x.qid]=x;
-  sync.textContent=(EK?'Modo edición: pon precio y nota en las partidas «a consultar» o que faltan, y pulsa Guardar. ':'Precios compartidos cargados. ')+'Actualizado a las '+new Date().toLocaleTimeString('es-ES',{timeStyle:'short'})+'.'}
- catch(e){sync.textContent='No se pueden cargar los precios compartidos desde aquí. Abre la versión de GitHub: diegosherpa.github.io/presupuesto-reforma'}
- finally{clearTimeout(tm)}
- render()}
-async function saveAns(id){
- const m=document.querySelector(`[data-msg="${id}"]`),t=document.querySelector(`[data-a="${id}"]`).value.trim(),pv=document.querySelector(`[data-ap="${id}"]`).value.trim().replace(',','.'),nm=who.value.trim();
- if(!nm){m.innerHTML='<span class="err">Pon tu nombre arriba antes de guardar.</span>';who.focus();return}
- if(pv&&isNaN(parseFloat(pv))){m.innerHTML='<span class="err">El precio tiene que ser un número.</span>';return}
- try{localStorage.setItem('reforma-quien',nm)}catch(e){}
- m.innerHTML='<span class="note">Guardando…</span>';
- try{const r=await fetch(SB+'/rest/v1/rpc/guardar_respuesta',{method:'POST',headers:{apikey:SK,'Content-Type':'application/json'},body:JSON.stringify({p_clave:EK,p_qid:id,p_respuesta:t,p_precio:pv?parseFloat(pv):null,p_autor:nm})});
-  const j=await r.json();if(!r.ok)throw new Error(j.message||'error');R[id]=j;render();
-  const m2=document.querySelector(`[data-msg="${id}"]`);if(m2)m2.insertAdjacentHTML('afterbegin','<span class="ok">Guardado. </span>')}
- catch(e){m.innerHTML='<span class="err">No se ha guardado: '+esc(e.message==='clave incorrecta'?'el enlace de edición no es válido':'sin conexión, inténtalo otra vez')+'.</span>'}}
+ document.querySelectorAll('.seg[data-k]').forEach(g=>g.querySelectorAll('button').forEach(t=>{t.setAttribute('aria-pressed',o[g.dataset.k]===t.dataset.v);t.disabled=!EK}))}
+function status(t){sync.textContent=t}
+async function poll(){
+ if(document.hidden)return;
+ try{const r=await fetch(SB+'/rest/v1/estado?select=k,v,autor,actualizado',{headers:H,cache:'no-store'});if(!r.ok)throw 0;
+  const rows=await r.json(),n=JSON.stringify(rows);ok=true;
+  if(n!==sig){sig=n;const nr={};for(const x of rows){nr[x.k]=x.v;nr['_'+x.k]={autor:x.autor,t:new Date(x.actualizado).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'})}}
+   for(const k in pend)nr[k]=pend[k];R=nr;
+   const ae=document.activeElement;if(!(ae&&ae.tagName==='INPUT'&&ae.type!=='checkbox'&&Object.keys(pend).length))render()}
+  status((EK?'Editando. Los cambios se guardan solos y los ve todo el mundo. ':'Solo lectura. ')+'Sincronizado a las '+new Date().toLocaleTimeString('es-ES',{timeStyle:'medium'})+'.')}
+ catch(e){ok=false;status('Sin conexión con la base de datos. Reintentando…')}}
+async function send(k,v){
+ pend[k]=v;R[k]=v;status('Guardando…');
+ try{const r=await fetch(SB+'/rest/v1/rpc/guardar_estado',{method:'POST',headers:H,body:JSON.stringify({p_clave:EK,p_k:k,p_v:v,p_autor:who.value.trim()})});
+  const j=await r.json();if(!r.ok)throw new Error(j.message||'');
+  if(pend[k]===v)delete pend[k];status('Guardado a las '+new Date().toLocaleTimeString('es-ES',{timeStyle:'medium'})+'.')}
+ catch(e){status(e.message==='clave incorrecta'?'No se ha guardado: el enlace de edición no es válido.':'No se ha guardado: sin conexión. Vuelve a intentarlo.')}}
+function setItem(id,f,val,now){const x=I.find(y=>y.id===id),cur=st(x),v={on:cur.on,q:cur.q,p:cur.p,nota:cur.nota};v[f]=val;R[id]=v;
+ clearTimeout(timers[id]);if(now)send(id,v);else{pend[id]=v;timers[id]=setTimeout(()=>send(id,R[id]),700)}}
 
-document.addEventListener('click',e=>{const sv=e.target.closest('[data-save]');if(sv){saveAns(sv.dataset.save);return}const t=e.target.closest('.seg[data-k] button');if(t){S[t.parentNode.dataset.k]=t.dataset.v;render()}});
-document.getElementById('refresh').addEventListener('click',load);
-document.addEventListener('change',e=>{const d=e.target.dataset;if(d.c){st(I.find(x=>x.id===d.c)).on=e.target.checked;render()}});
-document.addEventListener('input',e=>{const d=e.target.dataset;
- if(d.q){st(I.find(x=>x.id===d.q)).q=e.target.value;const r=e.target.closest('.row');r.querySelector('.amt b').textContent=fmt(line(I.find(x=>x.id===d.q)));sums();subs()}
- if(d.p){st(I.find(x=>x.id===d.p)).p=e.target.value;const x=I.find(y=>y.id===d.p),p=price(x);e.target.closest('.row').querySelector('.amt b').textContent=p==null?'—':fmt(x.u?line(x):p);sums();subs()}
- });
+document.addEventListener('click',e=>{const t=e.target.closest('.seg[data-k] button');if(t&&EK){const o=opt();o[t.parentNode.dataset.k]=t.dataset.v;send('opt',o);render()}});
+document.addEventListener('change',e=>{const d=e.target.dataset;if(d.f==='on'&&EK){setItem(d.id,'on',e.target.checked,true);render()}});
+document.addEventListener('input',e=>{const d=e.target.dataset;if(!EK||!d.f||d.f==='on')return;
+ const val=d.f==='q'?(num(e.target.value)??0):d.f==='p'?(e.target.value.trim()===''?null:e.target.value.trim()):e.target.value;
+ setItem(d.id,d.f,val,false);const x=I.find(y=>y.id===d.id),p=price(x);e.target.closest('.row').querySelector('.amt b').textContent=p==null?'—':fmt(x.u?line(x):p);sums();subs()});
+document.addEventListener('focusout',()=>setTimeout(()=>{const ae=document.activeElement;if(!(ae&&ae.tagName==='INPUT'))render()},50));
 function subs(){document.querySelectorAll('.blk .bh b').forEach((el,i)=>{const b=B[i];if(b)el.textContent=fmt(I.filter(x=>x.b===b.id).reduce((a,x)=>a+line(x),0))})}
-document.getElementById('reset').addEventListener('click',()=>{S=def();render()});
 try{who.value=localStorage.getItem('reforma-quien')||''}catch(e){}
-render();load();addEventListener('hashchange',()=>location.reload());
+who.addEventListener('input',()=>{try{localStorage.setItem('reforma-quien',who.value.trim())}catch(e){}});
+render();poll();setInterval(poll,3000);document.addEventListener('visibilitychange',poll);addEventListener('hashchange',()=>location.reload());
 }
 </script>
 </body>
