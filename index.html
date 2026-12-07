@@ -46,7 +46,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .bh small{display:block;color:var(--mut);font-size:14px;font-weight:400}
 .row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
 .row.off .tt,.row.off .amt{opacity:.5}
-.row.na{opacity:.4}
+.row.na{opacity:.45;padding:8px 0}.row.na .tt b{font-weight:400;text-decoration:line-through}
 .row.miss{background:var(--miss);padding-inline:10px;border-radius:8px;border:0;margin-top:8px}
 input[type=checkbox]{width:24px;height:24px;margin:2px 10px;accent-color:var(--acc);cursor:pointer}
 .tt b{font-weight:600}
@@ -59,15 +59,15 @@ input[type=checkbox]{width:24px;height:24px;margin:2px 10px;accent-color:var(--a
 .t-w{background:var(--warn);color:light-dark(#9a4a08,#f0a060)}
 .amt{text-align:right;white-space:nowrap}
 .amt b{display:block;font-size:17px}
-.amt label{font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center;justify-content:flex-end;margin-top:4px}
+.amt label{white-space:nowrap;font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center;justify-content:flex-end;margin-top:4px}
 .amt input{font:inherit;font-size:16px;width:86px;min-height:40px;padding:4px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);text-align:right}
 .qs{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-top:14px}
-.qs ol{margin:10px 0 0;padding-left:22px}.qs li{margin-bottom:8px}
+.qs ol{margin:10px 0 0;padding-left:22px}.qs li{margin-bottom:14px}.qs textarea{display:block;width:100%;margin-top:6px;font:inherit;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);resize:vertical}.qs textarea:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 .note{font-size:14px;color:var(--mut)}
 .foot{position:fixed;left:0;right:0;bottom:0;background:var(--top);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px max(5vw,16px);font-size:15px;z-index:5;flex-wrap:wrap}
 .foot b{font-size:20px;white-space:nowrap}
 .foot .btn{color:#fff;border-color:#555;min-height:40px;padding:6px 12px}
-@media(max-width:600px){.row{grid-template-columns:40px minmax(0,1fr)}.amt{grid-column:2;text-align:left}.amt label{justify-content:flex-start}}
+@media(max-width:600px){.row{grid-template-columns:40px minmax(0,1fr)}.amt{grid-column:2;text-align:left}.amt label{white-space:nowrap;justify-content:flex-start}}
 </style>
 </head>
 <body>
@@ -94,8 +94,8 @@ input[type=checkbox]{width:24px;height:24px;margin:2px 10px;accent-color:var(--a
 </div>
 <div id="blocks"></div>
 
-<div class="blk"><div class="bh" style="--c:var(--acc)"><h2>Preguntas para el contratista<small>Se generan solas con lo que está «a consultar» y lo que falta en el presupuesto, según tus opciones.</small></h2>
-<button class="btn" id="copy">Copiar preguntas</button></div>
+<div class="blk"><div class="bh" style="--c:var(--acc)"><h2>Preguntas para el contratista<small>Escribe debajo de cada una lo que te conteste. Se guarda en este navegador. Para que quede en el documento para todos, pulsa «Copiar preguntas y respuestas» y pégaselo a Claude.</small></h2>
+<button class="btn" id="copy">Copiar preguntas y respuestas</button></div>
 <div class="qs"><ol id="qs"></ol><p class="note" id="cmsg"></p></div></div>
 
 <p class="note" style="margin-top:28px">Pintura no incluida en el presupuesto. Pide 10 % de señal para reservar fecha. Lo que marques se guarda en este navegador.</p>
@@ -112,8 +112,7 @@ const B=[
  {id:'bano',n:'Paredes del baño',c:'#1d6b66',d:'Revestimiento de paredes (y suelo) del baño'},
  {id:'fonta',n:'Fontanería',c:'#2a4d8f',d:'Grifo higiénico, lavadora, desagües al bajante del WC'},
  {id:'elec',n:'Electricidad',c:'#c9a227',d:'Enchufes para lavadora y segundo aparato'},
- {id:'puertas',n:'Puertas interiores nuevas',c:'#8a6d3b',d:'No lo has pedido: viene como extra en el presupuesto'},
- {id:'otros',n:'Otros extras del presupuesto',c:'#8b8f96',d:'Cosas que añade y no has pedido'}
+ {id:'puertas',n:'Puertas interiores nuevas',c:'#8a6d3b',d:'Os aconsejó cambiarlas aprovechando que hay que desmontarlas. Si las cambias, quita «Desmontar puertas de paso y volver a colocarlas» del bloque Suelo.'},
 ];
 /* p:null = «consultar»; u:'u' unidades, 'm' metros; w: opción en la que aplica; x: no lo pediste; m: falta en el presupuesto */
 const I=[
@@ -124,7 +123,8 @@ const I=[
  {id:'s4',b:'suelo',t:'Colocar rodapié nuevo (material tuyo)',n:'38 m medidos (salón y entrada 13,22 · pasillo 3,76 · dormitorio 1 11,52 · dormitorio 2 9,69). La mano de obra se cobra por metro colocado; los 42 m con un 10 % de desperdicio son para comprar el material.',o:'Colocación de rodapiés … 15 €/m lineal',p:15,u:'m',q:38},
  {id:'s5',b:'suelo',w:'spc',t:'Desmontar y recolocar la puerta blindada',n:'Solo con SPC: el suelo sube y la puerta rozaría más.',o:'Si se coloca suelo SPC hay que retirar puerta y volver a instalarla',p:350},
  {id:'s6',b:'suelo',w:'spc',t:'Recortar el zócalo de granito de los muebles de cocina',n:'Solo con SPC: para que el suelo entre por debajo.',o:'Cortar los rodapiés de los muebles de la cocina de granito',p:120},
- {id:'s8',b:'suelo',t:'Desmontar puertas de paso y volver a colocarlas',n:'Para recortarlas si rozan con el suelo nuevo. Pon cuántas puertas.',o:'Retirada de puerta de paso existentes y para colocar de nuevo',p:95,u:'u',q:0,off:1},
+ {id:'s8',b:'suelo',t:'Desmontar puertas de paso y volver a colocarlas',n:'Para recortarlas si rozan con el suelo nuevo. Pon cuántas puertas. No hace falta si las cambias por nuevas.',o:'Retirada de puerta de paso existentes y para colocar de nuevo',p:95,u:'u',q:0,off:1},
+ {id:'o1',b:'suelo',t:'Cambiar el remate de PVC bajo el ventanal del salón',n:'El suelo nuevo llega hasta el ventanal: hay que quitar el remate de plástico actual y poner uno nuevo.',o:'Nuevo tapajuntas pvc inferior ventanal salón',p:null},
  {id:'m1',b:'suelo',m:1,w:'spc',t:'¿Quién se lleva la tarima de los dormitorios?',n:'Con SPC no se pica el gres, pero la retirada de escombros de la tarima solo aparece dentro de la partida de picado (porcelánico).'},
  {id:'m2',b:'suelo',m:1,w:'por',t:'Nivelar el resto del piso tras picar el gres',n:'El autonivelante solo cubre los dormitorios. Al picar el gres el suelo queda irregular: pregunta si el solado lo incluye.'},
 
@@ -151,41 +151,40 @@ const I=[
  {id:'e2',b:'elec',t:'Roza y caja para los enchufes nuevos',o:'Regola necesaria para puntos eléctricos nuevos en baño',p:60},
  {id:'m9',b:'elec',m:1,t:'Segundo enchufe y distancia a la ducha',n:'Al estar junto al plato, los enchufes tienen que quedar fuera de la zona de salpicaduras que marca el reglamento. Que lo confirme el electricista.'},
 
- {id:'p1',b:'puertas',x:1,t:'Puertas interiores nuevas lacadas en blanco',o:'Suministro y colocación de nuevas puertas de interior … 380 €/unidad',p:380,u:'u',q:0,off:1},
- {id:'p5',b:'puertas',x:1,t:'Desmontar puertas viejas y llevarlas al punto limpio',o:'Desmontar puertas actuales solo para llevar a punto limpio',p:20,u:'u',q:0,off:1},
- {id:'p2',b:'puertas',x:1,t:'Suplemento de marco de 14 cm',o:'Suplemento de galce de 14cm',p:60,off:1},
- {id:'p3',b:'puertas',x:1,t:'Pestillo (condena) en puerta',o:'Condena puerta',p:21,off:1},
- {id:'p4',b:'puertas',x:1,t:'Decoración de 4 líneas en puerta',o:'Decoración pico gorrión (4 líneas horizontales)',p:30,off:1},
- {id:'o1',b:'otros',x:1,t:'Tapajuntas de PVC bajo el ventanal del salón',o:'Nuevo tapajuntas pvc inferior ventanal salón',p:null,off:1}
+ {id:'p1',b:'puertas',t:'Puertas interiores nuevas lacadas en blanco',n:'Él pide 380 €/ud. Tenéis otra oferta de unos 180–200 €/ud: escribe aquí el precio que vayas a usar.',o:'Suministro y colocación de nuevas puertas de interior … 380 €/unidad',p:380,u:'u',q:0,off:1},
+ {id:'p5',b:'puertas',n:'Solo si cambias las puertas.',t:'Desmontar puertas viejas y llevarlas al punto limpio',o:'Desmontar puertas actuales solo para llevar a punto limpio',p:20,u:'u',q:0,off:1},
+ {id:'p2',b:'puertas',t:'Suplemento de marco de 14 cm',o:'Suplemento de galce de 14cm',p:60,off:1},
+ {id:'p3',b:'puertas',t:'Pestillo (condena) en puerta',o:'Condena puerta',p:21,off:1},
+ {id:'p4',b:'puertas',t:'Decoración de 4 líneas en puerta',o:'Decoración pico gorrión (4 líneas horizontales)',p:30,off:1},
 ];
 const KEY='reforma-presu-v1';
-const def=()=>({floor:'spc',bath:'pan',iva:'10',it:{}});
+const def=()=>({floor:'spc',bath:'pan',iva:'10',it:{},ans:{}});
 let S=def();
 try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.it)S=Object.assign(def(),r)}catch(e){}
-S.iva='10';
+S.iva='10';if(!S.ans)S.ans={};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const st=x=>{if(!S.it[x.id])S.it[x.id]={on:!x.off,q:x.q??1,p:''};return S.it[x.id]};
 const fmt=n=>n.toLocaleString('es-ES',{maximumFractionDigits:0})+' €';
 const applies=x=>!x.w||x.w===S.floor||x.w===S.bath;
-const price=x=>{const s=st(x);if(x.p!=null)return x.p;const v=parseFloat(String(s.p).replace(',','.'));return isNaN(v)?null:v};
+const price=x=>{const s=st(x);const v=parseFloat(String(s.p).replace(',','.'));return isNaN(v)?(x.p??null):v};
 const line=x=>{const s=st(x);if(!applies(x)||!s.on)return 0;const p=price(x);if(p==null)return 0;return x.u?p*(+s.q||0):p};
 const pending=x=>{const s=st(x);return applies(x)&&s.on&&(price(x)==null||(x.u&&!(+s.q)))};
 
 function row(x){
- const s=st(x),a=applies(x),p=price(x);
- const tags=(x.m?'<span class="tag t-m">Falta en el presupuesto</span>':'')+(x.x?'<span class="tag t-x">No lo pediste</span>':'')+(x.p===null&&!x.m?'<span class="tag t-c">A consultar</span>':'')+(!a?'<span class="tag t-x">No aplica con tu opción</span>':'');
- let amt;
- if(x.u){amt=`<b>${fmt(line(x))}</b><label>${x.u==='m'?'metros':'unidades'} <input type="number" min="0" step="1" inputmode="numeric" data-q="${x.id}" value="${s.q}" ${a?'':'disabled'}></label><label>${fmt(x.p)}/${x.u==='m'?'m':'ud'}</label>`}
- else if(x.p!=null){amt=`<b>${fmt(x.p)}</b>`}
- else{amt=`<b>${p==null?'—':fmt(p)}</b><label>precio <input type="text" inputmode="decimal" placeholder="€" data-p="${x.id}" value="${s.p}" ${a?'':'disabled'}></label>`}
- return `<div class="row${x.m?' miss':''}${s.on?'':' off'}${a?'':' na'}"><input type="checkbox" aria-label="Incluir ${x.t}" data-c="${x.id}" ${s.on?'checked':''} ${a?'':'disabled'}>
- <div class="tt"><b>${x.t}</b>${tags}${x.n?`<div class="n">${x.n}</div>`:''}${x.o?`<div class="o">En el PDF: «${x.o}»</div>`:''}</div>
- <div class="amt">${amt}</div></div>`}
+ const s=st(x),a=applies(x),p=price(x),pu=x.u==='m'?'€/m':x.u?'€/ud':'€';
+ if(!a)return `<div class="row na"><span></span><div class="tt"><b>${x.t}</b><span class="tag t-x">No aplica: has elegido la otra opción</span></div><div class="amt"></div></div>`;
+ const tags=(x.m?'<span class="tag t-m">Falta en el presupuesto</span>':'')+(x.x?'<span class="tag t-x">No lo pediste</span>':'')+(x.p===null&&!x.m?'<span class="tag t-c">A consultar</span>':'')+(!s.on&&!x.m?'<span class="tag t-x">Quitada</span>':'');
+ const pin=x.m?'':`<label>precio <input type="text" inputmode="decimal" placeholder="${x.p??''}" data-p="${x.id}" value="${s.p}"> ${pu}</label>`;
+ const qin=x.u?`<label>${x.u==='m'?'metros':'unidades'} <input type="number" min="0" step="1" inputmode="numeric" data-q="${x.id}" value="${s.q}"></label>`:'';
+ const tot=x.m?'—':(p==null?'—':fmt(x.u?line(x):p));
+ return `<div class="row${x.m?' miss':''}${s.on?'':' off'}">${x.m?'<span></span>':`<input type="checkbox" aria-label="Incluir ${x.t}" data-c="${x.id}" ${s.on?'checked':''}>`}
+ <div class="tt"><b>${x.t}</b>${tags}${x.n?`<div class="n">${x.n}</div>`:''}${x.o?`<div class="o">En el PDF: «${x.o}»${x.p!=null?' · '+fmt(x.p)+(x.u?(x.u==='m'?'/m':'/ud'):''):''}</div>`:''}</div>
+ <div class="amt"><b>${tot}</b>${qin}${pin}</div></div>`}
 
 function render(){
  document.getElementById('blocks').innerHTML=B.map(b=>{const its=I.filter(x=>x.b===b.id);const sub=its.reduce((a,x)=>a+line(x),0);
   return `<div class="blk"><div class="bh" style="--c:${b.c}"><h2>${b.n}<small>${b.d}</small></h2><b>${fmt(sub)}</b></div>${its.map(row).join('')}</div>`}).join('');
- sums()}
+ qrender();sums()}
 function sums(){
  const base=I.reduce((a,x)=>a+line(x),0),iva=base*(+S.iva)/100,np=I.filter(pending).length;
  tBase.textContent=fmt(base);tIva.textContent=fmt(iva);tIvaL.textContent='IVA '+S.iva+' %';tTot.textContent=fmt(base+iva);fTot.textContent=fmt(base+iva);
@@ -193,18 +192,23 @@ function sums(){
  bar.innerHTML=B.map(b=>{const v=I.filter(x=>x.b===b.id).reduce((a,x)=>a+line(x),0);return `<i style="width:${base?v/base*100:0}%;background:${b.c}" title="${b.n}"></i>`}).join('');
  leg.innerHTML=B.map(b=>{const v=I.filter(x=>x.b===b.id).reduce((a,x)=>a+line(x),0);return v?`<span style="--c:${b.c}">${b.n} ${fmt(v)}</span>`:''}).join('');
  document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(t=>t.setAttribute('aria-pressed',S[g.dataset.k]===t.dataset.v)));
- const q=I.filter(x=>applies(x)&&st(x).on&&(x.m||x.p===null)).map(x=>x.m?`${x.t}: no aparece en el presupuesto. ¿Lo incluyes y por cuánto?`:`${x.t}: ¿qué precio tiene?`);
- q.push('Factura con IVA del 10 % (reforma de vivienda con material de la propiedad).','¿Incluye retirada de escombros del baño (plato, mampara, sanitarios) y limpieza final?','¿Plazo de la obra y garantía por escrito?');
- if(S.floor==='spc')q.push('Con SPC: ¿hay que nivelar las juntas del gres antes de colocarlo?');
- qs.innerHTML=q.map(t=>`<li>${t}</li>`).join('');save()}
+ save()}
+function qlist(){
+ const q=I.filter(x=>applies(x)&&st(x).on&&(x.m||x.p===null)).map(x=>({id:x.id,t:x.m?`${x.t}: no aparece en el presupuesto. ¿Lo incluyes y por cuánto?`:`${x.t}: ¿qué precio tiene?`}));
+ q.push({id:'g1',t:'Factura con IVA del 10 % (reforma de vivienda con material de la propiedad).'},{id:'g2',t:'¿Incluye retirada de escombros del baño (plato, mampara, sanitarios) y limpieza final?'},{id:'g3',t:'¿Plazo de la obra y garantía por escrito?'});
+ if(S.floor==='spc')q.push({id:'g4',t:'Con SPC: ¿hay que nivelar las juntas del gres antes de colocarlo?'});
+ return q}
+function qrender(){qs.innerHTML=qlist().map(q=>`<li><span>${q.t}</span><textarea data-a="${q.id}" rows="2" placeholder="Respuesta del contratista">${(S.ans[q.id]||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')}</textarea></li>`).join('')}
+
 
 document.addEventListener('click',e=>{const t=e.target.closest('.seg button');if(t){S[t.parentNode.dataset.k]=t.dataset.v;render()}});
 document.addEventListener('change',e=>{const d=e.target.dataset;if(d.c){st(I.find(x=>x.id===d.c)).on=e.target.checked;render()}});
 document.addEventListener('input',e=>{const d=e.target.dataset;
  if(d.q){st(I.find(x=>x.id===d.q)).q=e.target.value;const r=e.target.closest('.row');r.querySelector('.amt b').textContent=fmt(line(I.find(x=>x.id===d.q)));sums();subs()}
- if(d.p){st(I.find(x=>x.id===d.p)).p=e.target.value;const x=I.find(y=>y.id===d.p),p=price(x);e.target.closest('.row').querySelector('.amt b').textContent=p==null?'—':fmt(p);sums();subs()}});
+ if(d.p){st(I.find(x=>x.id===d.p)).p=e.target.value;const x=I.find(y=>y.id===d.p),p=price(x);e.target.closest('.row').querySelector('.amt b').textContent=p==null?'—':fmt(x.u?line(x):p);sums();subs()}
+ if(d.a){S.ans[d.a]=e.target.value;save()}});
 function subs(){document.querySelectorAll('.blk .bh b').forEach((el,i)=>{const b=B[i];if(b)el.textContent=fmt(I.filter(x=>x.b===b.id).reduce((a,x)=>a+line(x),0))})}
-document.getElementById('copy').addEventListener('click',async()=>{const t=[...qs.children].map((l,i)=>(i+1)+'. '+l.textContent).join('\n');
+document.getElementById('copy').addEventListener('click',async()=>{const t=qlist().map((q,i)=>(i+1)+'. '+q.t+(S.ans[q.id]?'\n   Respuesta: '+S.ans[q.id]:'')).join('\n');
  try{await navigator.clipboard.writeText(t);cmsg.textContent='Preguntas copiadas.'}catch(e){cmsg.textContent='No se pudo copiar: selecciona la lista y cópiala a mano.'}});
 document.getElementById('reset').addEventListener('click',()=>{S=def();render()});
 render();
