@@ -74,10 +74,10 @@ input[type=checkbox]{width:24px;height:24px;margin:2px 10px;accent-color:var(--a
 <body>
 <header class="band top"><div class="wrap">
 <h1>Presupuesto de la reforma: tú decides qué entra</h1>
-<p>Presupuesto nº 275-26 traducido a trabajos que se entienden. Marca o quita partidas, elige opción de suelo y de baño, y mete los precios que faltan cuando te los den.</p>
+<p>Presupuesto nº 275-26 de mano de obra más los materiales que compráis vosotros, traducido a trabajos que se entienden. Marca o quita partidas, elige opción de suelo y de baño, y mete los precios que faltan cuando te los den.</p>
 <div class="tot">
  <div class="big"><span>Total con IVA</span><b id="tTot">0 €</b></div>
- <div><span>Base sin IVA</span><b id="tBase">0 €</b></div>
+ <div><span>Mano de obra (con IVA 10 %)</span><b id="tBase">0 €</b></div>
  <div><span id="tIvaL">IVA</span><b id="tIva">0 €</b></div>
  <div><span>Precios pendientes</span><b id="tPend">0</b></div>
 </div>
@@ -110,6 +110,7 @@ const B=[
  {id:'fonta',n:'Fontanería',c:'#2a4d8f',d:'Grifo higiénico, lavadora, desagües al bajante del WC'},
  {id:'elec',n:'Electricidad',c:'#c9a227',d:'Enchufes para lavadora y segundo aparato'},
  {id:'puertas',n:'Puertas interiores nuevas',c:'#8a6d3b',d:'Os aconsejó cambiarlas aprovechando que hay que desmontarlas. Si las cambias, quita «Desmontar puertas de paso y volver a colocarlas» del bloque Suelo.'},
+ {id:'mat',n:'Materiales que compráis vosotros',c:'#6d4bb3',d:'Precios con IVA incluido y sin mano de obra. No se les suma IVA.',mat:1},
 ];
 /* p:null = «consultar»; u:'u' unidades, 'm' metros; w: opción en la que aplica; m: falta en el presupuesto */
 const I=[
@@ -151,13 +152,25 @@ const I=[
  {id:'p2',b:'puertas',t:'Suplemento de marco de 14 cm',o:'Suplemento de galce de 14cm',p:60,off:1},
  {id:'p3',b:'puertas',t:'Pestillo (condena) en puerta',o:'Condena puerta',p:21,off:1},
  {id:'p4',b:'puertas',t:'Decoración de 4 líneas en puerta',o:'Decoración pico gorrión (4 líneas horizontales)',p:30,off:1},
+
+ {id:'x1',b:'mat',w:'spc',t:'Suelo SPC Dioco Bamako',n:'Unos 45 m² más margen para cortes.',p:22.37,u:'m2',q:51.04},
+ {id:'x2',b:'mat',w:'por',t:'Suelo porcelánico Pamesa Viggo',n:'Unos 45 m² más margen para cortes.',p:18.05,u:'m2',q:49.5},
+ {id:'x3',b:'mat',t:'Rodapié PVC blanco lacado 10 cm',n:'Piezas de 2,20 m (6,22 €/m). 20 piezas = 44 m.',p:13.67,u:'pz',q:20},
+ {id:'x4',b:'mat',t:'Revestimiento baño Hazell (marfil liso / con relieve)',n:'24,2 m² con margen. Liso 11,63 €/m², con relieve 12,13 €/m². Precio aproximado.',p:285},
+ {id:'x5',b:'mat',t:'Mueble de baño verde musgo, 3 cajones',p:369.78},
+ {id:'x6',b:'mat',t:'Lavabo',p:58.08},
+ {id:'x7',b:'mat',t:'Inodoro Roca The Gap',p:378.61},
+ {id:'x8',b:'mat',t:'Grifería termostática de ducha',p:277.78},
+ {id:'x9',b:'mat',t:'Plato de ducha',n:'Si lo compráis vosotros, que no os lo cobre también en «Quitar el plato… y poner uno más pequeño».',p:104.54},
+ {id:'x10',b:'mat',t:'Mampara',p:544.98},
+ {id:'x11',b:'mat',t:'Columna auxiliar de 160 cm (opcional)',p:250.71,off:1},
 ];
 const SB='https://kdvymltquispeocemvem.supabase.co',SK='sb_publishable_QWof14f3pB6xFJKR35TcJg_CMfn49oX';
 const EK=(location.hash.match(/^#editar-([A-Za-z0-9_-]+)$/)||[])[1]||'';
 const H={apikey:SK,'Content-Type':'application/json'};
 let R={},sig='',ok=false,pend={},timers={};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=n=>n.toLocaleString('es-ES',{maximumFractionDigits:0})+' €';
+const fmt=n=>n.toLocaleString('es-ES',{useGrouping:'always',minimumFractionDigits:Number.isInteger(Math.round(n*100)/100)?0:2,maximumFractionDigits:2})+' €';
 const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isNaN(n)?null:n};
 const opt=()=>Object.assign({floor:'spc',bath:'pan'},R.opt);
 const st=x=>Object.assign({on:!x.off,q:x.q??1,p:null,nota:''},R[x.id]);
@@ -168,17 +181,19 @@ const on=x=>x.m?true:st(x).on;
 const line=x=>{if(!applies(x)||!on(x))return 0;const p=price(x);if(p==null)return 0;return x.u?p*(+st(x).q||0):p};
 const pending=x=>applies(x)&&on(x)&&(price(x)==null||(x.u&&!(+st(x).q)));
 const ro=EK?'':' disabled';
+const UL={m:['metros','€/m','/m'],u:['unidades','€/ud','/ud'],m2:['m²','€/m²','/m²'],pz:['piezas','€/pieza','/pieza']};
+const isMat=x=>x.b==='mat';
 
 function row(x){
- const s=st(x),a=applies(x),p=price(x),pu=x.u==='m'?'€/m':x.u?'€/ud':'€';
+ const s=st(x),a=applies(x),p=price(x),pu=x.u?UL[x.u][1]:'€';
  if(!a)return `<div class="row na"><span></span><div class="tt"><b>${x.t}</b><span class="tag t-x">No aplica: has elegido la otra opción</span></div><div class="amt"></div></div>`;
  const tags=(x.m?'<span class="tag t-m">Falta en el presupuesto</span>':'')+(x.p===null&&!x.m?'<span class="tag t-c">A consultar</span>':'')+(!on(x)?'<span class="tag t-x">Quitada</span>':'');
  const pin=`<label>precio <input type="text" inputmode="decimal" placeholder="${x.p??'€'}" data-f="p" data-id="${x.id}" value="${esc(s.p??'')}"${ro}> ${pu}</label>`;
- const qin=x.u?`<label>${x.u==='m'?'metros':'unidades'} <input type="number" min="0" step="1" inputmode="numeric" data-f="q" data-id="${x.id}" value="${esc(s.q)}"${ro}></label>`:'';
+ const qin=x.u?`<label>${UL[x.u][0]} <input type="number" min="0" step="${x.u==='m2'?'0.01':'1'}" inputmode="numeric" data-f="q" data-id="${x.id}" value="${esc(s.q)}"${ro}></label>`:'';
  const nota=free(x)?(EK?`<div class="sh"><input data-f="nota" data-id="${x.id}" placeholder="Nota (opcional)" value="${esc(s.nota)}" maxlength="300"></div>`:(s.nota?`<div class="shm">Nota: ${esc(s.nota)}</div>`:'')):'';
  const meta=R['_'+x.id]?`<div class="shm">Cambiado por ${esc(R['_'+x.id].autor||'alguien')} · ${esc(R['_'+x.id].t)}</div>`:'';
  return `<div class="row${x.m?' miss':''}${on(x)?'':' off'}">${x.m?'<span></span>':`<input type="checkbox" aria-label="Incluir ${x.t}" data-f="on" data-id="${x.id}" ${on(x)?'checked':''}${ro}>`}
- <div class="tt"><b>${x.t}</b>${tags}${x.n?`<div class="n">${x.n}</div>`:''}${x.o?`<div class="o">En el PDF: «${x.o}»${x.p!=null?' · '+fmt(x.p)+(x.u?(x.u==='m'?'/m':'/ud'):''):''}</div>`:''}</div>
+ <div class="tt"><b>${x.t}</b>${tags}${x.n?`<div class="n">${x.n}</div>`:''}${x.o?`<div class="o">En el PDF: «${x.o}»${x.p!=null?' · '+fmt(x.p)+(x.u?UL[x.u][2]:''):''}</div>`:''}</div>
  <div class="amt"><b>${p==null?'—':fmt(x.u?line(x):p)}</b>${qin}${pin}</div>${nota}${meta}</div>`}
 
 function render(){
@@ -188,10 +203,10 @@ function render(){
  if(fk){const el=document.querySelector(`[data-id="${fk[0]}"][data-f="${fk[1]}"]`);if(el){el.focus();try{if(fk[2]!=null)el.setSelectionRange(fk[2],fk[2])}catch(e){}}}
  whoL.hidden=!EK;sums()}
 function sums(){
- const base=I.reduce((a,x)=>a+line(x),0),iva=base*.1,np=I.filter(pending).length,o=opt();
- tBase.textContent=fmt(base);tIva.textContent=fmt(iva);tIvaL.textContent='IVA 10 %';tTot.textContent=fmt(base+iva);fTot.textContent=fmt(base+iva);
+ const base=I.filter(x=>!isMat(x)).reduce((a,x)=>a+line(x),0),mat=I.filter(isMat).reduce((a,x)=>a+line(x),0),iva=base*.1,all=base+iva+mat,np=I.filter(pending).length,o=opt();
+ tBase.textContent=fmt(base+iva);tIva.textContent=fmt(mat);tIvaL.textContent='Materiales (IVA incl.)';tTot.textContent=fmt(all);fTot.textContent=fmt(all);
  tPend.textContent=np;fPend.textContent=np?np+' sin precio':'';
- bar.innerHTML=B.map(b=>{const v=I.filter(x=>x.b===b.id).reduce((a,x)=>a+line(x),0);return `<i style="width:${base?v/base*100:0}%;background:${b.c}" title="${b.n}"></i>`}).join('');
+ bar.innerHTML=B.map(b=>{const v=I.filter(x=>x.b===b.id).reduce((a,x)=>a+line(x),0)*(b.mat?1:1.1);return `<i style="width:${all?v/all*100:0}%;background:${b.c}" title="${b.n}"></i>`}).join('');
  leg.innerHTML=B.map(b=>{const v=I.filter(x=>x.b===b.id).reduce((a,x)=>a+line(x),0);return v?`<span style="--c:${b.c}">${b.n} ${fmt(v)}</span>`:''}).join('');
  document.querySelectorAll('.seg[data-k]').forEach(g=>g.querySelectorAll('button').forEach(t=>{t.setAttribute('aria-pressed',o[g.dataset.k]===t.dataset.v);t.disabled=!EK}))}
 function status(t){sync.textContent=t}
